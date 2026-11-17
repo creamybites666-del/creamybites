@@ -13,6 +13,7 @@ import { ActionButtons, DirectionPad, GameErrorScreen, GameLoadingScreen, Rotate
 import { gameSandbox, isSameOriginGame, originOf, randomNonce, type GameMessage } from '../games/protocol';
 import { useGameBridge } from '../games/useGameBridge';
 import { celebrate as burst } from '../games/celebrate';
+import { canFullscreen, enterGameFullscreen, exitGameFullscreen, fullscreenPending, holdFullscreenForPlayer, isFullscreen as docIsFullscreen } from '../games/fullscreen';
 import { ApiError, api, errorMessage } from '../services/api';
 import type { GameDetails, ScoreResult, SessionStart } from '../services/types';
 import { cx, formatScore } from '../utils/format';
@@ -83,14 +84,16 @@ function GamePlayer({ game, initialBest }: { game: GameDetails; initialBest: num
   const [bestLabel, setBestLabel] = useState<string | null>(null);
   const [toast, setToast] = useState<Toast | null>(null);
   const [askName, setAskName] = useState(false);
-  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(() => docIsFullscreen());
+  // Opened from a shared link or refresh (no tap yet): offer a one-tap switch to full screen.
+  const [offerFullscreen, setOfferFullscreen] = useState(() => canFullscreen() && !docIsFullscreen() && !fullscreenPending());
   const [rotateDismissed, setRotateDismissed] = useState(false);
 
   const portrait = useMediaQuery('(orientation: portrait)');
   const coarse = useMediaQuery('(pointer: coarse)');
   const scored = game.scoreMode !== 'none';
   const showPad = game.controls.includes('dpad') && coarse;
-  const fullscreenSupported = typeof document !== 'undefined' && !!(document.fullscreenEnabled || (document as { webkitFullscreenEnabled?: boolean }).webkitFullscreenEnabled);
+  const fullscreenSupported = canFullscreen();
 
   const showToast = useCallback((text: string, tone: Toast['tone'] = 'info') => {
     const id = Date.now();
@@ -240,9 +243,17 @@ function GamePlayer({ game, initialBest }: { game: GameDetails; initialBest: num
     return () => document.removeEventListener('visibilitychange', onVis);
   }, [bridge]);
 
+  // Opened from a Play button: the page is already full screen — lock orientation for the game.
+  // Leaving the player closes the full screen it opened.
+  useEffect(() => holdFullscreenForPlayer(game.orientation), [game.orientation]);
+
   // Fullscreen tracking.
   useEffect(() => {
-    const onChange = () => setIsFullscreen(!!(document.fullscreenElement || (document as { webkitFullscreenElement?: Element }).webkitFullscreenElement));
+    const onChange = () => {
+      const fs = docIsFullscreen();
+      setIsFullscreen(fs);
+      if (fs) setOfferFullscreen(false);
+    };
     document.addEventListener('fullscreenchange', onChange);
     document.addEventListener('webkitfullscreenchange', onChange);
     return () => {
@@ -256,21 +267,13 @@ function GamePlayer({ game, initialBest }: { game: GameDetails; initialBest: num
     if (askName) bridge.post('CB_PAUSE');
   }, [askName, bridge]);
 
-  const toggleFullscreen = async () => {
-    const el = shellRef.current as (HTMLElement & { webkitRequestFullscreen?: () => Promise<void> }) | null;
-    try {
-      if (isFullscreen) {
-        await (document.exitFullscreen?.() ?? (document as { webkitExitFullscreen?: () => Promise<void> }).webkitExitFullscreen?.());
-        return;
-      }
-      await (el?.requestFullscreen?.({ navigationUI: 'hide' }) ?? el?.webkitRequestFullscreen?.());
-      if (game.orientation !== 'any') {
-        const orientation = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> };
-        await orientation.lock?.(game.orientation).catch(() => {});
-      }
-    } catch {
-      showToast('Fullscreen is not available on this device.', 'info');
+  const toggleFullscreen = () => {
+    if (isFullscreen) {
+      exitGameFullscreen(true);
+      return;
     }
+    enterGameFullscreen(game.orientation);
+    setOfferFullscreen(false);
   };
 
   const restart = () => {
@@ -353,6 +356,23 @@ function GamePlayer({ game, initialBest }: { game: GameDetails; initialBest: num
             )}
             {!loaded && !fatal && <GameLoadingScreen name={game.name} />}
             {fatal && <GameErrorScreen message={fatal} onRetry={reload} />}
+            {offerFullscreen && !fatal && (
+              <div className="absolute inset-0 z-[25] flex flex-col items-center justify-center gap-3 bg-berry/45 p-6 text-center backdrop-blur-[2px]" role="dialog" aria-labelledby="fs-offer-title">
+                <button
+                  type="button"
+                  className="btn btn-primary btn-lg anim-pop px-7 text-[17px]"
+                  onClick={() => {
+                    enterGameFullscreen(game.orientation);
+                    setOfferFullscreen(false);
+                  }}
+                >
+                  <Maximize size={20} aria-hidden="true" /> <span id="fs-offer-title">Tap to play full screen</span>
+                </button>
+                <button type="button" className="min-h-11 rounded-full px-4 text-[14px] font-semibold text-white underline-offset-4 hover:underline" onClick={() => setOfferFullscreen(false)}>
+                  Play without full screen
+                </button>
+              </div>
+            )}
             {needsRotate && !fatal && <RotateNotice want={game.orientation as 'landscape' | 'portrait'} onDismiss={() => setRotateDismissed(true)} />}
 
             <AnimatePresence>

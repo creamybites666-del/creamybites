@@ -31,3 +31,11 @@ export async function addGuest(page: Page, nickname: string) {
   const res = await page.request.post('/api/guest', { data: { nickname, avatar: 'donut' }, headers: { Origin: new URL(page.url() || 'http://localhost:4100').origin } });
   expect(res.ok()).toBeTruthy();
 }
+
+/** Direct visits to /play show a "Tap to play full screen" prompt; tests that don't need it skip it. */
+export async function skipFullscreenOffer(page: Page) {
+  await page
+    .getByRole('button', { name: 'Play without full screen' })
+    .click({ timeout: 8_000 })
+    .catch(() => {});
+}

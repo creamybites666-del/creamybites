@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { PlayLink } from '../components/PlayLink';
 import { Flame, Gamepad2, Play, Smartphone, Sparkles } from 'lucide-react';
 import { ResponsiveImage } from '../components/ResponsiveImage';
 import type { GameSummary } from '../services/types';
@@ -55,9 +56,9 @@ export function MobileGameCard({ game, priority = false, index = 0, popular = fa
           </p>
         )}
         <div className="mt-auto w-full pt-2">
-          <Link to={`/play/${game.slug}`} className="btn btn-primary relative z-10 min-h-10 w-full px-2 text-[14px]" aria-label={`Play ${game.name} now`}>
+          <PlayLink game={game} className="btn btn-primary relative z-10 min-h-10 w-full px-2 text-[14px]" aria-label={`Play ${game.name} now`}>
             Play Now
-          </Link>
+          </PlayLink>
         </div>
       </div>
       {game.mobileSupport === 'desktop-only' && (
@@ -111,9 +112,9 @@ export function MobileFeaturedGame({ game, priority = true, className }: { game:
           </Link>
         </h3>
         {game.shortDescription && <p className="line-clamp-3 text-[13.5px] leading-snug text-muted-strong lg:text-[15px]">{game.shortDescription}</p>}
-        <Link to={`/play/${game.slug}`} className="btn btn-primary group/play mt-1.5 self-start px-5 text-[14px]">
+        <PlayLink game={game} className="btn btn-primary group/play mt-1.5 self-start px-5 text-[14px]">
           <Play size={15} fill="currentColor" className="transition-transform group-hover/play:scale-125" aria-hidden="true" /> Play Now
-        </Link>
+        </PlayLink>
       </div>
     </article>
   );
@@ -144,8 +145,8 @@ export function GameGrid({ games, priorityCount = 2 }: { games: GameSummary[]; p
 /** Compact card for "recently played" / "continue playing" rows — goes straight to the game. */
 export function MiniGameCard({ game, index = 0 }: { game: GameSummary; index?: number }) {
   return (
-    <Link
-      to={`/play/${game.slug}`}
+    <PlayLink
+      game={game}
       className="card lift anim-rise group relative flex w-36 flex-none snap-start flex-col overflow-hidden p-2"
       style={{ '--i': index } as React.CSSProperties}
       aria-label={`Continue playing ${game.name}`}
@@ -157,6 +158,6 @@ export function MiniGameCard({ game, index = 0 }: { game: GameSummary; index?: n
         </span>
       </div>
       <span className="truncate px-1 pt-1.5 text-[14px] font-semibold">{game.name}</span>
-    </Link>
+    </PlayLink>
   );
 }

@@ -56,6 +56,10 @@ form inputs 16 px (no iOS zoom). Headings use `clamp()`.
 * Never disable zoom; the viewport meta is `width=device-width, initial-scale=1, viewport-fit=cover`.
 * The keyboard: inputs scroll into view after the visual viewport resizes (`revealOnFocus`),
   using normal browser resizing first; the VirtualKeyboard API is not required.
+* Games open full screen: every Play button (`PlayLink`) requests full screen on the same tap and
+  locks orientation for portrait/landscape games; direct links show a "Tap to play full screen"
+  prompt (browsers require a tap); leaving the player exits full screen. iPhone Safari has no page
+  full screen, so the player fills the viewport there.
 * Game screen: `100dvh` with a `100vh` fallback, no site navigation, slim top bar; score bar moves
   into the top bar on short landscape screens; D-pad sits beside the game in landscape.
 * The original logo is never redrawn: the header uses the original artwork in a round badge.

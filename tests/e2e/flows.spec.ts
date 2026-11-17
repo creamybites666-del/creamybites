@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { expect, test } from '@playwright/test';
 import sharp from 'sharp';
 import { zipDir } from '../../server/src/dev/zipDir';
-import { expectNoHorizontalOverflow, waitForContent } from './helpers';
+import { expectNoHorizontalOverflow, skipFullscreenOffer, waitForContent } from './helpers';
 
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
@@ -25,6 +25,8 @@ test.describe.serial('guest player journey', () => {
     await expect(page.getByLabel('Your player')).toContainText('Berry Tester');
 
     await page.goto('/play/test-game-1');
+
+    await skipFullscreenOffer(page);
     const game = page.frameLocator('[data-testid=game-frame]');
     await expect(game.getByTestId('status')).toContainText('Connected as Berry Tester (casual)', { timeout: 15_000 });
     await expect(page.getByRole('navigation', { name: 'Primary' })).toHaveCount(0);
@@ -67,6 +69,7 @@ test.describe.serial('guest player journey', () => {
 
 test('landscape-only games ask portrait phones to rotate', async ({ page }) => {
   await page.goto('/play/test-game-3');
+  await skipFullscreenOffer(page);
   await expect(page.getByRole('dialog', { name: 'Rotate your phone' })).toBeVisible();
   await page.screenshot({ path: 'test-results/screens/flows/rotate-notice.png' });
   await page.getByRole('button', { name: 'Play anyway' }).click();
@@ -75,6 +78,7 @@ test('landscape-only games ask portrait phones to rotate', async ({ page }) => {
 
 test('on-screen d-pad sends CB_INPUT to the game', async ({ page }) => {
   await page.goto('/play/test-game-2');
+  await skipFullscreenOffer(page);
   const game = page.frameLocator('[data-testid=game-frame]');
   await expect(game.getByTestId('status')).toContainText('Connected', { timeout: 15_000 });
   const up = page.getByRole('button', { name: 'Up', exact: true });
@@ -87,6 +91,7 @@ test('on-screen d-pad sends CB_INPUT to the game', async ({ page }) => {
 
 test('playing without a name works but does not save scores', async ({ page }) => {
   await page.goto('/play/test-game-1');
+  await skipFullscreenOffer(page);
   const game = page.frameLocator('[data-testid=game-frame]');
   await expect(game.getByTestId('status')).toContainText('Connected as guest (none)', { timeout: 15_000 });
   await game.getByRole('button', { name: '+10 points' }).click();
@@ -97,6 +102,7 @@ test('playing without a name works but does not save scores', async ({ page }) =
 
 test('games never open new tabs or navigate the site', async ({ page, context }) => {
   await page.goto('/play/test-game-1');
+  await skipFullscreenOffer(page);
   const sandbox = await page.getByTestId('game-frame').getAttribute('sandbox');
   expect(sandbox).toBe('allow-scripts allow-same-origin allow-pointer-lock');
   expect(sandbox).not.toContain('allow-popups');
@@ -205,4 +211,39 @@ test.describe('motion & accessibility', () => {
     await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true', { timeout: 5000 });
     await expectNoHorizontalOverflow(page);
   });
+});
+
+test.describe('full screen games', () => {
+  test.use({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false });
+
+  test('Play Now opens the game in full screen and leaving the game exits it', async ({ page }) => {
+    await page.goto('/games');
+    await waitForContent(page);
+    await page.getByRole('link', { name: /Play .* now/ }).first().click();
+    await expect(page).toHaveURL(/\/play\//);
+    await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(true);
+    await expect(page.getByRole('button', { name: 'Play without full screen' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Exit fullscreen' })).toBeVisible();
+    await page.getByRole('link', { name: 'Back to Games' }).click();
+    await expect(page).toHaveURL(/\/games$/);
+    await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(false);
+  });
+
+  test('opening a game link directly offers one tap to go full screen', async ({ page }) => {
+    await page.goto('/play/test-game-1');
+    const offer = page.getByRole('button', { name: 'Tap to play full screen' });
+    await expect(offer).toBeVisible();
+    await offer.click();
+    await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(true);
+    await expect(offer).toHaveCount(0);
+    await page.getByRole('button', { name: 'Exit fullscreen' }).click();
+    await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(false);
+  });
+});
+
+test('full screen prompt fits a phone screen', async ({ page }) => {
+  await page.goto('/play/test-game-1');
+  await expect(page.getByRole('button', { name: 'Tap to play full screen' })).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+  await page.screenshot({ path: 'test-results/screens/flows/fullscreen-offer-390.png' });
 });

@@ -1,3 +1,4 @@
+import { PlayLink } from '../components/PlayLink';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { Trophy } from 'lucide-react';
@@ -182,9 +183,9 @@ function Board({ game, period, variant }: { game: GameSummary; period: Period; v
             <Trophy size={28} className="text-strawberry" aria-hidden="true" />
             <p className="font-semibold">No scores yet for this period</p>
             <p className="text-[14px] text-muted">{player ? 'Play now and claim the top spot!' : 'Add your name and be the first on the board.'}</p>
-            <Link to={`/play/${game.slug}`} className="btn btn-primary mt-1">
+            <PlayLink game={game} className="btn btn-primary mt-1">
               Play {game.name}
-            </Link>
+            </PlayLink>
           </div>
         )}
       </section>

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expectNoHorizontalOverflow, waitForContent } from './helpers';
+import { expectNoHorizontalOverflow, skipFullscreenOffer, waitForContent } from './helpers';
 import { LANDSCAPE, ROUTES, VIEWPORTS } from './viewports';
 
 /**
@@ -58,6 +58,7 @@ for (const vp of VIEWPORTS) {
 
     test('game player', async ({ page }) => {
       await page.goto('/play/test-game-1');
+      await skipFullscreenOffer(page);
       await expect(page.getByTestId('game-frame')).toBeVisible();
       await expect(page.frameLocator('[data-testid=game-frame]').getByTestId('status')).toContainText('Connected', { timeout: 15_000 });
       await expectNoHorizontalOverflow(page);
@@ -92,6 +93,7 @@ for (const vp of LANDSCAPE) {
 
     test('landscape game fills the screen without a rotate prompt', async ({ page }) => {
       await page.goto('/play/test-game-3');
+      await skipFullscreenOffer(page);
       await expect(page.frameLocator('[data-testid=game-frame]').getByTestId('status')).toContainText('Connected', { timeout: 15_000 });
       await expect(page.getByRole('dialog', { name: 'Rotate your phone' })).toHaveCount(0);
       const frame = (await page.getByTestId('game-frame').boundingBox())!;
@@ -102,6 +104,7 @@ for (const vp of LANDSCAPE) {
 
     test('d-pad game keeps controls beside the game', async ({ page }) => {
       await page.goto('/play/test-game-2');
+      await skipFullscreenOffer(page);
       await expect(page.getByRole('group', { name: 'Direction buttons' })).toBeVisible();
       const frame = (await page.getByTestId('game-frame').boundingBox())!;
       const pad = (await page.getByRole('group', { name: 'Direction buttons' }).boundingBox())!;

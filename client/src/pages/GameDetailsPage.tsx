@@ -1,3 +1,4 @@
+import { PlayLink } from '../components/PlayLink';
 import { Link, useParams } from 'react-router';
 import { ArrowLeft, Hand, Keyboard, MousePointer2, Move, Play, RotateCcw, Smartphone, Trophy, Gamepad2 } from 'lucide-react';
 import { ApiError } from '../services/api';
@@ -116,9 +117,9 @@ export default function GameDetailsPage() {
           )}
 
           {/* Desktop/tablet inline CTA; phones get the sticky thumb-reach bar below. */}
-          <Link to={`/play/${game.slug}`} className="btn btn-primary btn-lg hidden w-full sm:inline-flex lg:w-auto lg:self-start">
+          <PlayLink game={game} className="btn btn-primary btn-lg hidden w-full sm:inline-flex lg:w-auto lg:self-start">
             <Play size={18} fill="currentColor" aria-hidden="true" /> Play Now
-          </Link>
+          </PlayLink>
 
           <dl className="grid grid-cols-2 gap-2.5 text-[14px]">
             <div className="card p-3">
@@ -178,9 +179,9 @@ export default function GameDetailsPage() {
         className="sticky bottom-[calc(var(--cb-bottom-nav-height)+var(--cb-safe-bottom)+6px)] z-30 mt-6 border-t border-light-pink/70 bg-cream/95 px-4 py-2.5 backdrop-blur sm:hidden"
         style={{ paddingLeft: 'max(16px, var(--cb-safe-left))', paddingRight: 'max(16px, var(--cb-safe-right))' }}
       >
-        <Link to={`/play/${game.slug}`} className="btn btn-primary btn-lg w-full" data-testid="sticky-play">
+        <PlayLink game={game} className="btn btn-primary btn-lg w-full" data-testid="sticky-play">
           <Play size={18} fill="currentColor" aria-hidden="true" /> Play Now
-        </Link>
+        </PlayLink>
       </div>
     </div>
   );
