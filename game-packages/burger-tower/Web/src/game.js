@@ -188,6 +188,7 @@
     };
     paint();
     const img = new Image();
+    img.crossOrigin = 'anonymous'; // Creamy Bites: keeps the canvas untainted when hosted in a sandboxed frame.
     img.onload = () => { logo = img; paint(); };
     img.src = 'img/CreamyBites.jpg';
   })();

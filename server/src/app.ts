@@ -10,6 +10,7 @@ import { errorHandler, notFoundHandler } from './middleware/errors.js';
 import { generalLimiter } from './middleware/security.js';
 import { apiRouter } from './routes/index.js';
 import { renderIndexHtml } from './services/htmlShell.js';
+import { blobStore, sendStoredFile } from './services/blobStore.js';
 
 export function createApp(options: { mountGamesHost?: boolean } = {}) {
   const e = env();
@@ -17,8 +18,14 @@ export function createApp(options: { mountGamesHost?: boolean } = {}) {
   app.disable('x-powered-by');
   if (e.TRUST_PROXY) app.set('trust proxy', /^\d+$/.test(e.TRUST_PROXY) ? Number(e.TRUST_PROXY) : e.TRUST_PROXY);
 
-  // When the game origin shares this server (production, single process), dispatch by Host.
-  if (options.mountGamesHost) {
+  if (e.gameIsolation === 'sandbox') {
+    // Single-domain hosting (e.g. one Render URL): games live under /g and /p on this domain and are
+    // isolated by an opaque-origin sandbox (iframe sandbox + CSP sandbox header) instead of a
+    // separate origin. Mounted before Helmet so the game's own security headers apply.
+    const games = createGamesApp();
+    app.use((req, res, next) => (/^\/(g|p)\//.test(req.path) ? games(req, res, next) : next()));
+  } else if (options.mountGamesHost) {
+    // When the game origin shares this server (production, single process), dispatch by Host.
     const games = createGamesApp();
     app.use((req, res, next) => (req.headers.host === e.gamesHost ? games(req, res, next) : next()));
   }
@@ -35,7 +42,7 @@ export function createApp(options: { mountGamesHost?: boolean } = {}) {
           imgSrc: ["'self'", 'data:', 'blob:'],
           fontSrc: ["'self'", 'data:'],
           connectSrc: ["'self'"],
-          frameSrc: [e.GAMES_PUBLIC_ORIGIN, 'https://www.google.com', 'https://maps.google.com'],
+          frameSrc: [e.gameIsolation === 'sandbox' ? "'self'" : e.GAMES_PUBLIC_ORIGIN, 'https://www.google.com', 'https://maps.google.com'],
           manifestSrc: ["'self'"],
           workerSrc: ["'self'"],
           mediaSrc: ["'self'"],
@@ -54,7 +61,9 @@ export function createApp(options: { mountGamesHost?: boolean } = {}) {
   app.use((_req, res, next) => {
     res.setHeader(
       'Permissions-Policy',
-      `camera=(), microphone=(), geolocation=(), payment=(), usb=(), fullscreen=(self "${e.GAMES_PUBLIC_ORIGIN}")`,
+      e.gameIsolation === 'sandbox'
+        ? 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), fullscreen=(self)'
+        : `camera=(), microphone=(), geolocation=(), payment=(), usb=(), fullscreen=(self "${e.GAMES_PUBLIC_ORIGIN}")`,
     );
     next();
   });
@@ -64,19 +73,16 @@ export function createApp(options: { mountGamesHost?: boolean } = {}) {
   app.use('/api', notFoundHandler);
 
   // Uploaded images (thumbnails, menu & brand photos). File names are random and immutable.
-  app.use(
-    '/media',
-    express.static(e.MEDIA_STORAGE_PATH, {
-      dotfiles: 'deny',
-      index: false,
-      immutable: true,
-      maxAge: '365d',
-      fallthrough: true,
-      setHeaders: (res) => res.setHeader('X-Content-Type-Options', 'nosniff'),
-    }),
-  );
-  app.use('/media', (_req, res) => {
-    res.status(404).end();
+  app.get('/media/{*rest}', async (req, res) => {
+    const rest = (req.params as unknown as { rest?: string[] }).rest ?? [];
+    const rel = rest.join('/');
+    const file = rel ? await blobStore().getMedia(rel) : null;
+    if (!file) {
+      res.status(404).end();
+      return;
+    }
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    await sendStoredFile(req, res, file, rel, 'public, max-age=31536000, immutable');
   });
 
   // Production: serve the built client with SPA fallback.

@@ -50,7 +50,7 @@ for (const vp of VIEWPORTS) {
         }
 
         // The original logo is present in the header.
-        await expect(page.getByRole('link', { name: 'Creamy Bites home' })).toBeVisible();
+        await expect(page.getByRole('banner').getByRole('link', { name: 'Creamy Bites home' }).first()).toBeVisible();
 
         await page.screenshot({ path: `test-results/screens/${vp.width}x${vp.height}/${route.name}.png`, fullPage: true });
       });

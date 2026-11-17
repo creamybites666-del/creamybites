@@ -11,7 +11,7 @@ async function main() {
   await ensureStorageDirs();
   await connectDatabase(env.MONGODB_URI);
 
-  const separateGamesPort = env.GAMES_PORT && env.GAMES_PORT !== env.PORT;
+  const separateGamesPort = env.gameIsolation === 'origin' && !!env.GAMES_PORT && env.GAMES_PORT !== env.PORT;
   const app = createApp({ mountGamesHost: !separateGamesPort });
   app.listen(env.PORT, () => {
     console.log(`[creamy-bites] API listening on :${env.PORT} (${env.NODE_ENV})`);
@@ -20,9 +20,12 @@ async function main() {
     createGamesApp().listen(env.GAMES_PORT, () => {
       console.log(`[creamy-bites] Isolated game host listening on :${env.GAMES_PORT} (${env.GAMES_PUBLIC_ORIGIN})`);
     });
+  } else if (env.gameIsolation === 'sandbox') {
+    console.log(`[creamy-bites] Games served from ${env.APP_ORIGIN}/g/… in an opaque-origin sandbox`);
   } else {
     console.log(`[creamy-bites] Game host served for Host: ${env.gamesHost}`);
   }
+  console.log(`[creamy-bites] App origin ${env.APP_ORIGIN} · storage: ${env.GAME_STORAGE_PROVIDER}`);
 }
 
 main().catch((err) => {

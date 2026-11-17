@@ -66,6 +66,19 @@ export function randomNonce(bytes = 24) {
   return btoa(String.fromCharCode(...arr)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
+/**
+ * Sandbox attributes for a game frame. Games on their own origin keep `allow-same-origin` (they get
+ * their own storage, and can't reach Creamy Bites because the origin differs). Games served from the
+ * Creamy Bites domain itself run WITHOUT it, in a unique opaque origin.
+ */
+export function gameSandbox(launchUrl: string) {
+  return isSameOriginGame(launchUrl) ? 'allow-scripts allow-pointer-lock' : 'allow-scripts allow-same-origin allow-pointer-lock';
+}
+
+export function isSameOriginGame(launchUrl: string) {
+  return typeof window !== 'undefined' && originOf(launchUrl) === window.location.origin;
+}
+
 export function originOf(url: string) {
   try {
     return new URL(url).origin;

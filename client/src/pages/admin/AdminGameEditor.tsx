@@ -12,6 +12,7 @@ import { api, errorMessage, uploadWithProgress } from '../../services/api';
 import type { ImageAsset } from '../../services/types';
 import { CATEGORY_LABELS, cx, formatDateTime } from '../../utils/format';
 import { AdminPage, Field, Notice, StatusPill, Toggle, bytes, useAction } from './adminKit';
+import { gameSandbox } from '../../games/protocol';
 
 const CONTROLS = [
   { v: 'touch', l: 'Touch' },
@@ -371,7 +372,7 @@ function PackagesSection({ game, packages, onChange }: { game: GameData; package
       <ResponsiveModal open={!!preview} onClose={() => setPreview(null)} title="Preview" description="Signed preview link, valid for 30 minutes. Runs in the same sandbox as the live player.">
         {preview && (
           <div className="relative mx-auto mb-2 w-full overflow-hidden rounded-xl border border-light-pink" style={{ height: 'min(70dvh, 640px)' }}>
-            <iframe src={preview} title="Game preview" className="absolute inset-0 h-full w-full border-0" sandbox="allow-scripts allow-same-origin allow-pointer-lock" referrerPolicy="no-referrer" />
+            <iframe src={preview} title="Game preview" className="absolute inset-0 h-full w-full border-0" sandbox={gameSandbox(preview)} referrerPolicy="no-referrer" />
           </div>
         )}
       </ResponsiveModal>

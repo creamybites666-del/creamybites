@@ -7,7 +7,8 @@ import { env } from '../config/env.js';
 import { Admin, Challenge, Game, GamePackage } from '../models/index.js';
 import { hashPassword } from '../services/crypto.js';
 import { storeImage } from '../services/imageService.js';
-import { moveDir, newStagingDir, packageDir } from '../services/storage.js';
+import { newStagingDir } from '../services/storage.js';
+import { blobStore } from '../services/blobStore.js';
 import { extractGameArchive } from '../services/zipService.js';
 import { zipDir } from './zipDir.js';
 
@@ -60,7 +61,7 @@ export async function seedE2E(harnessDir: string) {
       archiveBytes: (await fsp.stat(zipPath)).size,
       sha256: result.sha256,
     });
-    await moveDir(staging, packageDir(String(game._id), String(pkg._id)));
+    await blobStore().putPackage(String(game._id), String(pkg._id), staging, result.files);
     await pkg.save();
     game.activePackage = pkg._id;
     game.published = true;

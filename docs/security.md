@@ -14,6 +14,15 @@
 * Only the active version of a published game is served under `/g/…`. Admin previews use
   HMAC-signed, 30-minute links under `/p/…`.
 
+### Same-domain sandbox mode
+
+When `GAMES_PUBLIC_ORIGIN` is unset (or equals `APP_ORIGIN`) — e.g. a single Render URL — games are
+served from `/g/…` on the app domain with `Content-Security-Policy: sandbox allow-scripts
+allow-pointer-lock` and loaded in an iframe **without** `allow-same-origin`. The game gets a unique
+opaque origin (`null`), even if its URL is opened directly, so it cannot use Creamy Bites cookies,
+storage or same-origin API calls; the API rejects `Origin: null` writes. The parent accepts
+messages only from the game iframe's own window with the session nonce.
+
 ## Upload validation (`server/src/services/zipService.ts`)
 
 Archive size limit (Multer), entry-count limit, declared **and** actual decompressed byte limits

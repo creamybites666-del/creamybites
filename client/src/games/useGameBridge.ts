@@ -4,6 +4,8 @@ import { parentMessage, validateGameMessage, type GameMessage, type ParentMessag
 interface Options {
   iframe: React.RefObject<HTMLIFrameElement | null>;
   gamesOrigin: string | null;
+  /** Game runs in an opaque-origin sandbox on the app's own domain (its messages arrive with origin "null"). */
+  opaqueOrigin?: boolean;
   nonce: string | null;
   sessionId: string | null;
   initPayload: Record<string, unknown>;
@@ -15,7 +17,7 @@ interface Options {
  * Sends CB_INIT (re-sent until the game answers CB_READY) and validates every incoming message
  * (exact origin, iframe source, protocol version, nonce, session and schema).
  */
-export function useGameBridge({ iframe, gamesOrigin, nonce, sessionId, initPayload, onMessage }: Options) {
+export function useGameBridge({ iframe, gamesOrigin, opaqueOrigin = false, nonce, sessionId, initPayload, onMessage }: Options) {
   const [connected, setConnected] = useState(false);
   const onMessageRef = useRef(onMessage);
   onMessageRef.current = onMessage;
@@ -27,11 +29,12 @@ export function useGameBridge({ iframe, gamesOrigin, nonce, sessionId, initPaylo
     (type: ParentMessageType, payload: Record<string, unknown> = {}) => {
       const win = iframe.current?.contentWindow;
       if (!win || !gamesOrigin || !nonce) return false;
-      // Exact target origin: the message is dropped if the frame navigated elsewhere.
-      win.postMessage(parentMessage(type, { nonce, sessionId }, payload), gamesOrigin);
+      // Exact target origin (dropped if the frame navigated elsewhere). An opaque-origin frame can only
+      // be addressed with "*"; we still post only to our own iframe's window.
+      win.postMessage(parentMessage(type, { nonce, sessionId }, payload), opaqueOrigin ? '*' : gamesOrigin);
       return true;
     },
-    [iframe, gamesOrigin, nonce, sessionId],
+    [iframe, gamesOrigin, opaqueOrigin, nonce, sessionId],
   );
 
   const stopInit = () => {
@@ -57,7 +60,7 @@ export function useGameBridge({ iframe, gamesOrigin, nonce, sessionId, initPaylo
     if (!gamesOrigin || !nonce) return;
     const handler = (event: MessageEvent) => {
       const result = validateGameMessage(event, {
-        origin: gamesOrigin,
+        origin: opaqueOrigin ? 'null' : gamesOrigin,
         source: iframe.current?.contentWindow ?? null,
         nonce,
         sessionId,
@@ -71,7 +74,7 @@ export function useGameBridge({ iframe, gamesOrigin, nonce, sessionId, initPaylo
     };
     window.addEventListener('message', handler);
     return () => window.removeEventListener('message', handler);
-  }, [gamesOrigin, nonce, sessionId, iframe]);
+  }, [gamesOrigin, opaqueOrigin, nonce, sessionId, iframe]);
 
   useEffect(() => stopInit, []);
 

@@ -12,9 +12,16 @@ const EnvSchema = z.object({
   GAMES_PORT: z.coerce.number().int().positive().optional(),
   MONGODB_URI: z.string().min(1).default('mongodb://127.0.0.1:27017/creamy-bites'),
 
-  APP_ORIGIN: z.string().url().default('http://localhost:5173'),
-  API_ORIGIN: z.string().url().default('http://localhost:4000'),
-  GAMES_PUBLIC_ORIGIN: z.string().url().default('http://localhost:4001'),
+  /** Defaults to Render's RENDER_EXTERNAL_URL when deployed there, otherwise local dev URLs. */
+  APP_ORIGIN: z.string().url().optional(),
+  API_ORIGIN: z.string().url().optional(),
+  /**
+   * Origin that serves uploaded game files. A separate origin (e.g. games.example.com) gives the
+   * strongest isolation. When it is unset in a deployment (or equals APP_ORIGIN), games are served
+   * from the app's own domain inside an opaque-origin sandbox instead ("sandbox" isolation).
+   */
+  GAMES_PUBLIC_ORIGIN: z.string().url().optional(),
+  RENDER_EXTERNAL_URL: z.string().url().optional(),
 
   SESSION_SECRET: z.string().min(32, 'SESSION_SECRET must be at least 32 characters'),
   ADMIN_BOOTSTRAP_TOKEN: z.string().optional().default(''),
@@ -26,7 +33,12 @@ const EnvSchema = z.object({
   MAX_GAME_FILE_COUNT: z.coerce.number().int().positive().default(2000),
   MAX_IMAGE_UPLOAD_MB: z.coerce.number().positive().default(8),
 
-  GAME_STORAGE_PROVIDER: z.enum(['local']).default('local'),
+  /**
+   * local  – files on disk (needs a persistent disk in production)
+   * gridfs – files in MongoDB GridFS (survives redeploys; ideal for Render / ephemeral hosts)
+   * auto   – gridfs on Render, local elsewhere
+   */
+  GAME_STORAGE_PROVIDER: z.enum(['local', 'gridfs', 'auto']).default('auto'),
   GAME_STORAGE_PATH: z.string().default('./storage/games'),
   MEDIA_STORAGE_PATH: z.string().default('./storage/media'),
   UPLOAD_STAGING_PATH: z.string().default('./storage/staging'),
@@ -38,7 +50,13 @@ const EnvSchema = z.object({
   BLOCKED_NICKNAME_WORDS: z.string().optional().default(''),
 });
 
-export type Env = z.infer<typeof EnvSchema> & {
+export type Env = Omit<z.infer<typeof EnvSchema>, 'APP_ORIGIN' | 'API_ORIGIN' | 'GAMES_PUBLIC_ORIGIN' | 'GAME_STORAGE_PROVIDER'> & {
+  APP_ORIGIN: string;
+  API_ORIGIN: string;
+  GAMES_PUBLIC_ORIGIN: string;
+  GAME_STORAGE_PROVIDER: 'local' | 'gridfs';
+  /** origin = games on their own origin; sandbox = same domain, opaque-origin sandbox. */
+  gameIsolation: 'origin' | 'sandbox';
   cookieSecure: boolean;
   gamesHost: string;
   blockedWords: string[];
@@ -54,26 +72,29 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   }
   const e = parsed.data;
   const resolve = (p: string) => path.resolve(process.cwd(), p);
+  const onRender = source.RENDER === 'true' || !!e.RENDER_EXTERNAL_URL;
+  const appOrigin = stripSlash(e.APP_ORIGIN ?? e.RENDER_EXTERNAL_URL ?? 'http://localhost:5173');
+  const apiOrigin = stripSlash(e.API_ORIGIN ?? (e.APP_ORIGIN || e.RENDER_EXTERNAL_URL ? appOrigin : 'http://localhost:4000'));
+  const gamesOrigin = stripSlash(e.GAMES_PUBLIC_ORIGIN ?? (onRender || e.NODE_ENV === 'production' ? appOrigin : 'http://localhost:4001'));
+  const gameIsolation = new URL(gamesOrigin).origin === new URL(appOrigin).origin ? 'sandbox' : 'origin';
+  const storage = e.GAME_STORAGE_PROVIDER === 'auto' ? (onRender ? 'gridfs' : 'local') : e.GAME_STORAGE_PROVIDER;
   const env: Env = {
     ...e,
-    APP_ORIGIN: stripSlash(e.APP_ORIGIN),
-    API_ORIGIN: stripSlash(e.API_ORIGIN),
-    GAMES_PUBLIC_ORIGIN: stripSlash(e.GAMES_PUBLIC_ORIGIN),
+    APP_ORIGIN: appOrigin,
+    API_ORIGIN: apiOrigin,
+    GAMES_PUBLIC_ORIGIN: gamesOrigin,
+    GAME_STORAGE_PROVIDER: storage,
+    gameIsolation,
     GAME_STORAGE_PATH: resolve(e.GAME_STORAGE_PATH),
     MEDIA_STORAGE_PATH: resolve(e.MEDIA_STORAGE_PATH),
     UPLOAD_STAGING_PATH: resolve(e.UPLOAD_STAGING_PATH),
     CLIENT_DIST_PATH: e.CLIENT_DIST_PATH ? resolve(e.CLIENT_DIST_PATH) : undefined,
     cookieSecure: e.COOKIE_SECURE ?? e.NODE_ENV === 'production',
-    gamesHost: new URL(e.GAMES_PUBLIC_ORIGIN).host,
+    gamesHost: new URL(gamesOrigin).host,
     blockedWords: e.BLOCKED_NICKNAME_WORDS.split(',')
       .map((w) => w.trim().toLowerCase())
       .filter(Boolean),
   };
-  if (env.NODE_ENV === 'production') {
-    if (new URL(env.GAMES_PUBLIC_ORIGIN).origin === new URL(env.APP_ORIGIN).origin) {
-      throw new Error('GAMES_PUBLIC_ORIGIN must be a different origin from APP_ORIGIN (security isolation).');
-    }
-  }
   return env;
 }
 

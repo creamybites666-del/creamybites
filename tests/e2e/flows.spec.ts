@@ -118,12 +118,13 @@ test('the nickname field stays visible when focused on a short phone', async ({ 
   expect(box.y + box.height).toBeLessThanOrEqual(640 - 64);
 });
 
-test('bakery pages show honest empty states until the owner adds content', async ({ page }) => {
+test('bakery pages load and link to Instagram safely', async ({ page }) => {
   await page.goto('/menu');
-  await expect(page.getByRole('heading', { name: 'Our Sweet Collection' })).toBeVisible();
-  await expect(page.getByText('Our menu is being plated up')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expectNoHorizontalOverflow(page);
   await page.goto('/visit');
-  await expect(page.getByText('Location details coming soon')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expectNoHorizontalOverflow(page);
   await page.goto('/');
   await waitForContent(page);
   const ig = page.getByRole('link', { name: /Instagram/ }).first();

@@ -10,7 +10,7 @@ import { usePlayer } from '../hooks/usePlayer';
 import { invalidate } from '../hooks/useApi';
 import { PlayerNameForm } from '../mobile/PlayerForm';
 import { ActionButtons, DirectionPad, GameErrorScreen, GameLoadingScreen, RotateNotice } from '../games/GameScreens';
-import { originOf, randomNonce, type GameMessage } from '../games/protocol';
+import { gameSandbox, isSameOriginGame, originOf, randomNonce, type GameMessage } from '../games/protocol';
 import { useGameBridge } from '../games/useGameBridge';
 import { celebrate as burst } from '../games/celebrate';
 import { ApiError, api, errorMessage } from '../services/api';
@@ -72,6 +72,7 @@ function GamePlayer({ game, initialBest }: { game: GameDetails; initialBest: num
   const shellRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const gamesOrigin = useMemo(() => originOf(game.launchUrl!), [game.launchUrl]);
+  const opaqueOrigin = useMemo(() => isSameOriginGame(game.launchUrl!), [game.launchUrl]);
 
   const [session, setSession] = useState<{ id: string | null; nonce: string } | null>(null);
   const [frameKey, setFrameKey] = useState(0);
@@ -210,6 +211,7 @@ function GamePlayer({ game, initialBest }: { game: GameDetails; initialBest: num
   const bridge = useGameBridge({
     iframe: iframeRef,
     gamesOrigin,
+    opaqueOrigin,
     nonce: session?.nonce ?? null,
     sessionId: session?.id ?? null,
     initPayload,
@@ -338,7 +340,7 @@ function GamePlayer({ game, initialBest }: { game: GameDetails; initialBest: num
                 src={game.launchUrl!}
                 title={`${game.name} game`}
                 className="absolute inset-0 h-full w-full border-0"
-                sandbox="allow-scripts allow-same-origin allow-pointer-lock"
+                sandbox={gameSandbox(game.launchUrl!)}
                 allow="autoplay"
                 referrerPolicy="no-referrer"
                 onLoad={() => {

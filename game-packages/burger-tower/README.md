@@ -11,6 +11,7 @@ Upload-ready build of Burger Tower for the Creamy Bites platform. The original g
 | three.js 0.160.0 bundled in `Web/vendor/three.min.js` (MIT, see `three.LICENSE.txt`) | The game sandbox blocks external servers (no CDN). |
 | Fredoka font bundled in `Web/vendor/fonts` (SIL OFL 1.1) | Same — no Google Fonts requests. |
 | `Web/src/creamy-bites-sdk.js` + `Web/src/creamy-bites-adapter.js` inlined | Reports each finished run (score + level) and follows pause / resume / restart. |
+| `img.crossOrigin = 'anonymous'` on the wall-sign logo image (`Web/src/game.js`) | Keeps the 3D sign working when games run in an opaque-origin sandbox (single-domain hosting). |
 | Two small hooks in `Web/src/game.js` (`window.BurgerTower`, `burgertower:finish` event) | Lets the adapter talk to the game without touching game logic. Skipped in `#demo` mode. |
 
 ## Admin settings to use

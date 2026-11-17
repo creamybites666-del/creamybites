@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { ArrowRight, ChevronLeft, ChevronRight, Heart, MapPin, Pencil, Play, Sparkles, Trophy, Utensils } from 'lucide-react';
+import { ArrowRight, Heart, MapPin, Pencil, Trophy, Utensils } from 'lucide-react';
 import { Avatar } from '../components/Avatar';
-import { InstagramIcon } from '../components/Brand';
+import { CupcakeIllustration, InstagramIcon } from '../components/Brand';
 import { ResponsiveImage } from '../components/ResponsiveImage';
 import cafeImg1 from '../assets/cafe-item-1.jpg';
 import cafeImg2 from '../assets/cafe-item-2.jpg';
@@ -40,12 +40,12 @@ export default function HomePage() {
 
   return (
     <div className="home-page flex flex-col gap-[var(--cb-section-gap)]">
+      {/* Hero: big heading + strawberry cupcake (mobile and desktop); the name card overlaps it on desktop. */}
       <div className="page-container relative grid grid-cols-1">
-        <Hero heading={data?.hero.heading} subheading={data?.hero.subheading} playsToday={data?.stats?.playsToday ?? 0} games={gridGames} />
-      </div>
-
-      <div className="page-container">
-        <PlayerSection />
+        <Hero heading={data?.hero.heading} subheading={data?.hero.subheading} playsToday={data?.stats?.playsToday ?? 0} />
+        <div className="relative z-10 -mt-3 lg:mx-auto lg:-mt-14 lg:w-[min(100%,620px)]">
+          <PlayerSection />
+        </div>
       </div>
 
       {data && data.continueGames?.length > 0 && <ContinuePlaying games={data.continueGames} />}
@@ -176,182 +176,84 @@ function greeting(now = new Date()) {
 
 const nf = new Intl.NumberFormat('en-IN');
 
-function HeroGameSlider({ games }: { games: GameSummary[] }) {
-  const [idx, setIdx] = useState(0);
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const visible = games.slice(0, 6);
-
-  const go = useCallback((i: number) => setIdx((i + visible.length) % visible.length), [visible.length]);
-
-  useEffect(() => {
-    if (visible.length < 2) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    timerRef.current = setInterval(() => setIdx((p) => (p + 1) % visible.length), 3200);
-    return () => { if (timerRef.current) clearInterval(timerRef.current); };
-  }, [visible.length]);
-
-  if (!visible.length) return null;
-
-  const game = visible[idx]!;
-  const isGif = (img: typeof game.thumbnail) => typeof img?.base === 'string' && img.base.toLowerCase().endsWith('.gif');
-
-  return (
-    <div className="hero-game-slider hidden md:flex flex-col items-center justify-center gap-4" aria-label="Featured games">
-      <div className="relative w-full">
-        <div className="hero-slider-glow" />
-        <Link to={`/play/${game.slug}`} className="hero-game-card group relative block overflow-hidden">
-          {isGif(game.thumbnail) ? (
-            <img
-              src={game.thumbnail!.base}
-              alt={game.name}
-              className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-              style={{ display: 'block' }}
-            />
-          ) : (
-            <ResponsiveImage
-              image={game.thumbnail}
-              alt={game.name}
-              sizes="520px"
-              aspect="16 / 10"
-              className="w-full transition-transform duration-700 group-hover:scale-105"
-            />
-          )}
-          <div className="absolute inset-0 bg-gradient-to-t from-[rgb(84_43_58/0.78)] via-[rgb(84_43_58/0.1)] to-transparent" />
-          <div className="absolute bottom-0 left-0 right-0 p-5">
-            <p className="font-display text-[22px] font-semibold leading-tight text-white drop-shadow-md">{game.name}</p>
-            {game.shortDescription && <p className="mt-1 line-clamp-1 text-[14px] text-white/80">{game.shortDescription}</p>}
-            <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/20 px-4 py-1.5 text-[13px] font-semibold text-white backdrop-blur-sm border border-white/20">
-              <Play size={13} fill="currentColor" /> Play Now
-            </span>
-          </div>
-        </Link>
-        {visible.length > 1 && (
-          <>
-            <button onClick={() => go(idx - 1)} className="hero-slider-arrow left-[-21px]" aria-label="Previous game"><ChevronLeft size={18} /></button>
-            <button onClick={() => go(idx + 1)} className="hero-slider-arrow right-[-21px]" aria-label="Next game"><ChevronRight size={18} /></button>
-          </>
-        )}
-      </div>
-      {visible.length > 1 && (
-        <div className="flex items-center gap-2.5">
-          {visible.map((g, i) => (
-            <button
-              key={g.id}
-              onClick={() => go(i)}
-              className={`hero-thumb-btn ${i === idx ? 'hero-thumb-active' : ''}`}
-              aria-label={g.name}
-            >
-              {isGif(g.thumbnail) ? (
-                <img src={g.thumbnail!.base} alt="" className="h-full w-full object-cover" />
-              ) : (
-                <ResponsiveImage image={g.thumbnail} alt="" sizes="60px" aspect="1/1" className="h-full w-full object-cover" />
-              )}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function Hero({ heading, subheading, playsToday, games }: { heading?: string; subheading?: string; playsToday: number; games: GameSummary[] }) {
+function Hero({ heading, subheading, playsToday }: { heading?: string; subheading?: string; playsToday: number }) {
   const { player } = usePlayer();
   return (
-    <section className="hero-section" aria-labelledby="hero-heading">
-      <span className="hero-mesh-1" aria-hidden="true" />
-      <span className="hero-mesh-2" aria-hidden="true" />
-      <span className="hero-mesh-3" aria-hidden="true" />
-
-      <div className="hero-content">
-        <div className="hero-text">
-          {player ? (
-            <p className="anim-rise hero-greeting" style={{ '--i': 0 } as React.CSSProperties}>
-              <Avatar avatar={player.avatar} size="xs" />
-              <span className="truncate">{greeting()}, <strong>{player.nickname}</strong>!</span>
-            </p>
-          ) : (
-            <p className="anim-rise hero-eyebrow" style={{ '--i': 0 } as React.CSSProperties}>
-              <Sparkles size={12} aria-hidden="true" /> 𝗖𝗮𝗸𝗲𝘀 | 𝗗𝗲𝘀𝘀𝗲𝗿𝘁𝘀 | 𝗖𝗼𝗼𝗸𝗶𝗲𝘀👩🏻‍🍳
-            </p>
-          )}
-          <h1 id="hero-heading" className="anim-rise hero-h1" style={{ '--i': 1 } as React.CSSProperties}>
-            {heading || (<>Welcome to{' '}<span className="hero-brand-word">Creamy Bites</span></>)}
-          </h1>
-          <p className="anim-rise hero-sub" style={{ '--i': 2 } as React.CSSProperties}>
-            {subheading || 'Pick up a treat, choose a game, and play inside the cafe.'}
+    <section
+      className="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 overflow-x-clip pt-2 pb-4 lg:min-h-[320px] lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:pt-4 lg:pb-16"
+      aria-labelledby="hero-heading"
+    >
+      <div className="relative z-10 min-w-0">
+        {player && (
+          <p className="anim-rise mb-1.5 inline-flex max-w-full items-center gap-1.5 rounded-full bg-white/70 py-1 pr-3 pl-1 text-[13px] font-semibold text-berry shadow-sm ring-1 ring-white lg:text-[15px]">
+            <Avatar avatar={player.avatar} size="xs" />
+            <span className="truncate">
+              {greeting()}, {player.nickname}!
+            </span>
           </p>
-          <div className="anim-rise hero-ctas" style={{ '--i': 3 } as React.CSSProperties}>
-            <Link to="/games" viewTransition className="btn btn-primary btn-lg hero-cta-primary shine">
-              <Play size={16} fill="currentColor" aria-hidden="true" /> Play Now
-            </Link>
-            <Link to="/menu" viewTransition className="hero-cta-ghost">
-              Our Menu <ArrowRight size={15} aria-hidden="true" />
-            </Link>
-          </div>
-          <div className="anim-rise hero-stats" style={{ '--i': 4 } as React.CSSProperties}>
-            {playsToday > 0 && (
-              <span className="hero-stat"><span className="live-dot" aria-hidden="true" />{nf.format(playsToday)} played today</span>
-            )}
-            <span className="hero-stat">🎮 Free to play</span>
-            <span className="hero-stat">🧁 Fresh treats daily</span>
-          </div>
-        </div>
-
-        <div className="hero-mobile-art" aria-hidden="true">
-          <HeroTreatsArt />
-        </div>
-
-        <div className="hero-visual">
-          <HeroGameSlider games={games} />
-          <div className="hero-desktop-treat-wrap" aria-hidden="true">
-            <HeroTreatsArt />
-          </div>
-        </div>
+        )}
+        <h1
+          id="hero-heading"
+          className="anim-rise text-[clamp(1.75rem,8.4vw,2.35rem)] leading-[1.05] font-semibold sm:text-5xl lg:text-[64px]"
+          style={{ '--i': 1 } as React.CSSProperties}
+        >
+          {heading || 'Welcome to Creamy Bites!'}
+        </h1>
+        <p className="anim-rise mt-2 max-w-md text-[14px] text-berry phone:text-[15px] lg:mt-4 lg:text-[20px]" style={{ '--i': 2 } as React.CSSProperties}>
+          {subheading || 'Grab a snack, pick a game and have some fun!'}
+        </p>
+        {playsToday > 0 && (
+          <p
+            className="anim-rise mt-2.5 inline-flex items-center gap-2 rounded-full bg-white/75 px-3 py-1 text-[12.5px] font-semibold text-muted-strong shadow-sm lg:mt-4 lg:text-[14px]"
+            style={{ '--i': 3 } as React.CSSProperties}
+          >
+            <span className="live-dot" aria-hidden="true" />
+            {nf.format(playsToday)} {playsToday === 1 ? 'game' : 'games'} played today
+          </p>
+        )}
+      </div>
+      <div
+        className="pointer-events-none relative -mr-2 w-[clamp(118px,36vw,170px)] sm:w-[220px] lg:mr-6 lg:w-full lg:max-w-[340px] lg:justify-self-end xl:max-w-[380px]"
+        aria-hidden="true"
+      >
+        <span className="absolute inset-[8%] rounded-full bg-white/60 blur-2xl" />
+        <HeroSprinkles />
+        <CupcakeIllustration className="anim-float relative h-auto w-full" />
       </div>
     </section>
   );
 }
 
-function HeroTreatsArt() {
+/** Drifting hearts and twinkling sparkles around the hero cupcake (decorative). */
+function HeroSprinkles() {
+  const hearts = [
+    { left: '6%', bottom: '18%', d: '0s', dx: '-14px', size: 12 },
+    { left: '82%', bottom: '30%', d: '2.2s', dx: '12px', size: 10 },
+    { left: '50%', bottom: '8%', d: '4.1s', dx: '-6px', size: 14 },
+  ];
+  const sparkles = [
+    { left: '8%', top: '10%', d: '0.4s' },
+    { left: '88%', top: '6%', d: '1.3s' },
+    { left: '94%', top: '58%', d: '2.1s' },
+  ];
   return (
-    <svg className="hero-cupcake-art" viewBox="0 0 190 190" role="presentation" focusable="false">
-      <ellipse cx="98" cy="163" rx="68" ry="11" fill="#f6cbd9" opacity=".62" />
-      <path d="M58 94h81l-9 61H68z" fill="#dca77c" />
-      <path d="m63 100 7 51m17-52 2 56m18-56-2 56m22-55-7 51" fill="none" stroke="#c98d61" strokeWidth="4" strokeLinecap="round" opacity=".72" />
-      <path d="M47 94c-7-9-2-20 9-22-2-12 8-20 19-17 3-15 22-19 32-8 12-13 33-5 33 11 16 2 20 20 9 29-4 4-10 7-18 7H63c-7 0-12 0-16-3Z" fill="#f28eaa" />
-      <path d="M54 79c9 7 20 9 34 9h45c9 0 16-2 22-7 2 9-4 17-15 18H64c-10 0-16-7-10-20Z" fill="#ffb2c6" />
-      <path d="M81 63c7-10 23-11 32-3 5 5 6 11 1 17-6 9-21 12-31 7-8-4-9-14-2-21Z" fill="#ffd2df" />
-      <path d="M100 48c-7-8-5-18 3-25 9 8 10 18 3 26l-3 3Z" fill="#e9425e" />
-      <path d="M99 34c-5-10 1-17 9-19 3 9-1 16-9 19Z" fill="#4b9b68" />
-      <circle cx="106" cy="47" r="2" fill="#ffe7aa" />
-      <path d="M30 74c-7-8-3-16 4-22 8 7 10 16 4 23l-4 4Z" fill="#ec4964" />
-      <path d="M33 57c-5-8 0-14 7-16 3 7 0 13-7 16Z" fill="#4b9b68" />
-      <path className="hero-cupcake-heart" d="M158 57c0-5 7-6 9-1 3-5 10-3 9 2-1 5-9 10-9 10s-9-6-9-11Z" fill="#f27498" />
-      <path className="hero-love-float hero-love-a" d="M14 94c0-3 4-4 6-1 2-3 6-2 6 1 0 4-6 8-6 8s-6-4-6-8Z" fill="#ed7c9c" />
-      <path className="hero-love-float hero-love-b" d="M170 104c0-3 4-4 6-1 2-3 6-2 6 1 0 4-6 8-6 8s-6-4-6-8Z" fill="#f2a1b7" />
-      <path className="hero-love-float hero-love-c" d="M61 48c0-2 3-3 4-1 2-2 5-1 5 1 0 3-4 6-4 6s-5-3-5-6Z" fill="#e8bb6b" />
-      <g className="hero-brownie-float">
-        <ellipse cx="38" cy="159" rx="23" ry="4" fill="#d8a8b8" opacity=".55" />
-        <path d="M17 132h41l-4 23H21z" fill="#704139" />
-        <path d="M17 132c3-6 8-5 11-2 4-7 11-7 15-2 5-6 12-4 15 1l-1 6H18z" fill="#4b2928" />
-        <path d="M20 138h35l-1 5H20z" fill="#a76550" opacity=".85" />
-        <circle cx="28" cy="133" r="1.4" fill="#ffd68f" />
-        <circle cx="43" cy="132" r="1.2" fill="#f4b9c9" />
-        <circle cx="35" cy="147" r="1.5" fill="#e1a172" />
-      </g>
-      <g className="hero-dessert-float">
-        <ellipse cx="160" cy="161" rx="20" ry="4" fill="#d8a8b8" opacity=".55" />
-        <path d="M143 137h35l-5 19h-25z" fill="#fff0f5" stroke="#e69bb1" strokeWidth="2" />
-        <path d="m146 144 29 1-1 5h-27z" fill="#f6abc1" />
-        <path d="M145 136c0-7 7-9 11-6 1-8 11-9 14-2 7-1 10 6 5 10h-26c-3 0-4-1-4-2Z" fill="#f5a2bb" />
-        <path d="M153 128c3-5 10-6 14-2 3 3 2 7-1 9-4 4-12 3-15-1-2-2-1-4 2-6Z" fill="#ffe0e9" />
-        <path d="M159 126c-5-5-2-10 3-13 5 5 5 10 1 14l-2 2Z" fill="#e9425e" />
-        <path d="M158 116c-2-6 2-9 7-10 1 5-2 9-7 10Z" fill="#4b9b68" />
-      </g>
-      <path className="hero-cupcake-sparkle" d="m24 116 3 5 6 1-5 3-1 6-3-5-6-1 5-3 1-6Zm143-26 3 5 6 1-5 3-1 6-3-5-6-1 5-3 1-6Z" fill="#dbbb78" />
-      <circle className="hero-cupcake-dot hero-cupcake-dot-a" cx="153" cy="122" r="2" fill="#e9b957" />
-      <circle className="hero-cupcake-dot hero-cupcake-dot-b" cx="45" cy="39" r="2" fill="#f19ab4" />
-    </svg>
+    <>
+      {hearts.map((h, i) => (
+        <svg
+          key={`h${i}`}
+          className="anim-drift absolute opacity-0"
+          style={{ left: h.left, bottom: h.bottom, width: h.size, height: h.size, '--d': h.d, '--dx': h.dx } as React.CSSProperties}
+          viewBox="0 0 24 24"
+        >
+          <path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z" fill="#E75480" opacity="0.75" />
+        </svg>
+      ))}
+      {sparkles.map((sp, i) => (
+        <svg key={`s${i}`} className="anim-twinkle absolute" style={{ left: sp.left, top: sp.top, width: 14, height: 14, '--d': sp.d } as React.CSSProperties} viewBox="0 0 24 24">
+          <path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z" fill="#C9A45C" />
+        </svg>
+      ))}
+    </>
   );
 }
 

@@ -12,7 +12,8 @@ import { audit } from '../services/audit.js';
 import { signPreview } from '../services/crypto.js';
 import { deleteImage, storeImage } from '../services/imageService.js';
 import { hasServerValidator } from '../services/scoreValidation.js';
-import { encodePath, gameDir, moveDir, newStagingDir, packageDir, removeDir } from '../services/storage.js';
+import { encodePath, newStagingDir, removeDir } from '../services/storage.js';
+import { blobStore } from '../services/blobStore.js';
 import { extractGameArchive, ZipValidationError } from '../services/zipService.js';
 import { GameInput, GameUpdate, objectId, PackageUpdate, PublishInput } from '../validators/schemas.js';
 import { invalidateGameHostCache } from '../gamesApp.js';
@@ -110,7 +111,7 @@ export async function deleteGame(req: Request, res: Response) {
   await ChallengeProgress.deleteMany({ challenge: { $in: challenges.map((c) => c._id) } });
   await Challenge.deleteMany({ game: game._id });
   await deleteImage(game.thumbnail);
-  await removeDir(gameDir(String(game._id)));
+  await blobStore().removeGame(String(game._id));
   await game.deleteOne();
   invalidateGameHostCache();
   await audit(req, 'game.delete', { type: 'game', id: game._id }, { slug: game.slug });
@@ -157,7 +158,7 @@ export async function uploadPackage(req: Request, res: Response) {
       sha256: result.sha256,
       uploadedBy: req.admin?._id ?? null,
     });
-    await moveDir(staging, packageDir(String(game._id), String(pkg._id)));
+    await blobStore().putPackage(String(game._id), String(pkg._id), staging, result.files);
     await pkg.save();
     await audit(req, 'game.package_upload', { type: 'game', id: game._id }, { version: pkg.version, files: pkg.fileCount });
     res.status(201).json({ package: adminPackage(pkg) });
@@ -216,7 +217,7 @@ export async function deletePackage(req: Request, res: Response) {
     pkg.status = 'retired';
     await pkg.save();
   }
-  await removeDir(packageDir(String(game._id), String(pkg._id)));
+  await blobStore().removePackage(String(game._id), String(pkg._id));
   if (!inUse) await pkg.deleteOne();
   invalidateGameHostCache();
   await audit(req, 'game.package_delete', { type: 'package', id: pkg._id }, { version: pkg.version });

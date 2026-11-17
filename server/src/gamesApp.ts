@@ -1,11 +1,9 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import express, { type Request, type Response } from 'express';
 import { env } from './config/env.js';
 import { Game } from './models/Game.js';
 import { GamePackage } from './models/GamePackage.js';
 import { verifyPreview } from './services/crypto.js';
-import { packageDir } from './services/storage.js';
+import { blobStore, sendStoredFile } from './services/blobStore.js';
 import { invalidateShellCache } from './services/htmlShell.js';
 
 /**
@@ -39,29 +37,38 @@ async function isServable(gameId: string, pkgId: string) {
 }
 
 function gameCsp() {
-  const ancestors = env().APP_ORIGIN;
-  return [
-    "default-src 'self'",
-    "script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob:",
-    "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob:",
-    "media-src 'self' data: blob:",
-    "font-src 'self' data:",
-    "connect-src 'self' data: blob:",
-    "worker-src 'self' blob:",
+  const e = env();
+  // In sandbox mode the document runs in an opaque origin, so name the real origin explicitly.
+  const self = e.gameIsolation === 'sandbox' ? `'self' ${e.GAMES_PUBLIC_ORIGIN}` : "'self'";
+  const directives = [
+    `default-src ${self}`,
+    `script-src ${self} 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob:`,
+    `style-src ${self} 'unsafe-inline'`,
+    `img-src ${self} data: blob:`,
+    `media-src ${self} data: blob:`,
+    `font-src ${self} data:`,
+    `connect-src ${self} data: blob:`,
+    `worker-src ${self} blob:`,
     "frame-src 'none'",
     "object-src 'none'",
-    "base-uri 'self'",
+    `base-uri ${self}`,
     "form-action 'none'",
-    `frame-ancestors ${ancestors}`,
-  ].join('; ');
+    `frame-ancestors ${e.APP_ORIGIN}`,
+  ];
+  // Same-domain hosting: force a unique opaque origin even if the file is opened directly, so game
+  // code can never act as the Creamy Bites site (no cookies, storage or same-origin API access).
+  if (e.gameIsolation === 'sandbox') directives.push('sandbox allow-scripts allow-pointer-lock');
+  return directives.join('; ');
 }
 
 function setGameHeaders(res: Response) {
+  const sandbox = env().gameIsolation === 'sandbox';
   res.setHeader('Content-Security-Policy', gameCsp());
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'no-referrer');
-  res.setHeader('Cross-Origin-Resource-Policy', 'same-site');
+  // An opaque-origin game loads its own fonts/sounds/modules cross-origin: allow public, credential-less reads.
+  res.setHeader('Cross-Origin-Resource-Policy', sandbox ? 'cross-origin' : 'same-site');
+  if (sandbox) res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader(
     'Permissions-Policy',
     'camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), hid=(), display-capture=()',
@@ -74,27 +81,14 @@ async function sendGameFile(req: Request, res: Response, gameId: string, pkgId: 
     res.status(404).type('text/plain').send('Not found');
     return;
   }
-  let root: string;
-  try {
-    root = packageDir(gameId, pkgId);
-  } catch {
-    res.status(404).type('text/plain').send('Not found');
-    return;
-  }
-  const file = path.resolve(root, ...rest);
-  if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
+  const file = await blobStore().getGameFile(gameId, pkgId, rel);
+  if (!file) {
     res.status(404).type('text/plain').send('Not found');
     return;
   }
   setGameHeaders(res);
-  const isHtml = /\.html?$/i.test(file);
-  res.setHeader(
-    'Cache-Control',
-    preview ? 'no-store' : isHtml ? 'public, max-age=300' : 'public, max-age=31536000, immutable',
-  );
-  res.sendFile(file, { dotfiles: 'deny', lastModified: true, etag: true, cacheControl: false }, (err) => {
-    if (err && !res.headersSent) res.status(404).type('text/plain').send('Not found');
-  });
+  const isHtml = /\.html?$/i.test(rel);
+  await sendStoredFile(req, res, file, rel, preview ? 'no-store' : isHtml ? 'public, max-age=300' : 'public, max-age=31536000, immutable');
 }
 
 export function createGamesApp() {

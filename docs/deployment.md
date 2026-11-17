@@ -4,6 +4,30 @@ One Node process serves the API, the built client, uploaded media **and** (by Ho
 isolated game origin. You need two hostnames pointing at it, e.g. `creamybites.example` and
 `games.creamybites.example`, both with HTTPS.
 
+## Render (single web service) — quickest setup
+
+1. Create a **Web Service** from the GitHub repo. Build command: `npm ci && npm run build`.
+   Start command: `npm start`.
+2. Environment variables:
+   * `MONGODB_URI` — e.g. MongoDB Atlas
+   * `SESSION_SECRET` — 48+ random characters
+   * `NODE_ENV=production`, `CLIENT_DIST_PATH=../client/dist`, `TRUST_PROXY=1`
+   * `ADMIN_BOOTSTRAP_TOKEN` — 16+ random characters, only until the first admin exists
+   * Leave `APP_ORIGIN`, `API_ORIGIN` and `GAMES_PUBLIC_ORIGIN` **unset**: the server uses Render's
+     `RENDER_EXTERNAL_URL` and serves games from the same domain in an opaque-origin sandbox.
+   * Storage defaults to **MongoDB GridFS** on Render, so uploaded games and photos survive
+     redeploys and free-tier restarts (Render's disk is ephemeral).
+3. Deploy, open `https://<service>.onrender.com/admin`, create the owner with the bootstrap token,
+   then remove `ADMIN_BOOTSTRAP_TOKEN`.
+4. Upload games in **Admin → Games** (for Burger Tower use `game-packages/dist/burger-tower.zip`
+   and the settings in `game-packages/burger-tower/README.md`).
+
+**Same-domain sandbox notes:** games run with a unique opaque origin, so they cannot read Creamy
+Bites cookies or call its API as the visitor. Their own `localStorage` is unavailable (Creamy Bites
+still stores scores and bests), and images a game draws into a canvas must be loaded with
+`crossOrigin = 'anonymous'` (game files are served with `Access-Control-Allow-Origin: *`).
+For the strongest isolation, add a custom games domain later and set `GAMES_PUBLIC_ORIGIN`.
+
 ## Requirements
 
 * Node.js 22+ (tested on 24), MongoDB 7+ (Atlas works), a persistent disk for `storage/`.
