@@ -1199,13 +1199,34 @@ dialog.cb-modal::backdrop {
 }
 
 @media (max-width: 767px) {
+  .home-page { gap: 12px; }
+  .hero-section {
+    margin: 0;
+    padding: 12px 0 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    overflow: visible;
+  }
   .hero-section::before { display: none; }
   .hero-eyebrow { display: none; }
   .hero-ctas,
   .hero-stats { display: none; }
+  .hero-content {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(136px, 1fr);
+    align-items: center;
+    gap: 2px;
+  }
+  .hero-text { padding: 0 0 10px; }
+  .hero-h1 { font-size: clamp(2rem, 8vw, 2.75rem); line-height: 0.99; }
+  .hero-sub { max-width: 30ch; margin-bottom: 0; font-size: 15px; line-height: 1.45; }
+  .hero-visual { display: none; }
+  .hero-mobile-art { display: block; width: min(100%, 220px); justify-self: end; position: relative; isolation: isolate; }
+  .hero-mobile-art svg { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 12px 12px rgb(113 51 72 / 0.1)); }
 
   .hero-cupcake-art { animation: cb-cupcake-float 4.2s ease-in-out infinite; }
-  .hero-mobile-art { position: relative; isolation: isolate; }
   .hero-mobile-art::before {
     position: absolute;
     z-index: -1;
