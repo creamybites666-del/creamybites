@@ -1,0 +1,9 @@
+node_modules/
+dist/
+storage/
+.env
+*.log
+test-results/
+playwright-report/
+.claude/settings.local.json
+game-packages/dist/

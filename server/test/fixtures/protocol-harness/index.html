@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Protocol Test Harness</title>
+    <link rel="stylesheet" href="assets/harness.css" />
+    <script src="creamy-bites-sdk.js"></script>
+  </head>
+  <body>
+    <!-- Automated-test harness for the Creamy Bites postMessage protocol. Not a game. -->
+    <main>
+      <p class="tag">Protocol test harness</p>
+      <p id="status" data-testid="status">Waiting for CB_INIT…</p>
+      <p>Points: <strong id="points" data-testid="points">0</strong></p>
+      <div class="row">
+        <button id="add" type="button">+10 points</button>
+        <button id="submit" type="button">Submit score</button>
+        <button id="complete" type="button">Complete</button>
+      </div>
+      <p id="last" data-testid="last"></p>
+    </main>
+    <script src="assets/harness.js"></script>
+  </body>
+</html>

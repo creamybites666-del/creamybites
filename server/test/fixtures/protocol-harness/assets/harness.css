@@ -1,0 +1,5 @@
+html,body{margin:0;height:100%;font-family:system-ui,sans-serif;background:#fff9f2;color:#542b3a}
+main{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:100%;padding:16px;box-sizing:border-box;text-align:center}
+.tag{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:#896b76;margin:0}
+.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+button{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid #e75480;background:#fff;color:#542b3a;font:inherit}

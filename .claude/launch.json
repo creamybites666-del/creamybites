@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "api-seeded",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev:seed", "--workspace", "server"],
+      "port": 4000
+    },
+    {
+      "name": "web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "--workspace", "client"],
+      "port": 5173
+    }
+  ]
+}

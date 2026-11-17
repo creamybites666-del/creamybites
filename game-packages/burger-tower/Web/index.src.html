@@ -1,0 +1,325 @@
+<meta charset="utf-8">
+<title>Burger Tower</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="claude:viewport-fit-sides" content="cover">
+<!-- Creamy Bites build: font and three.js are bundled locally (no external servers). -->
+<link rel="stylesheet" href="vendor/fredoka.css">
+<style>
+/* Layout: one 9:16 phone-shaped stage, centred on a pink cafe wall; the 3D canvas fills it and DOM screens float on top.
+   Sizes inside the stage use container units: 100cqw = the 1080 px wide design canvas of the Unreal version. */
+:root {
+  --pink: #F5A6C8;
+  --pink-light: #FFD6E7;
+  --pink-deep: #E879AD;
+  --raspberry: #C9558C;
+  --cream: #FFF4E8;
+  --cocoa: #7A3E2A;
+  --cheese: #FFC94A;
+  --lettuce: #78B85A;
+  --white: #FFFFFF;
+  --toggle-off: #B9A3AF;
+  --font-display: "Fredoka", "Baloo 2", "Nunito", system-ui, sans-serif;
+  color-scheme: light;
+}
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: var(--pink-light);
+  background-image: radial-gradient(circle at 25% 25%, rgba(255,255,255,0.65) 0 9%, transparent 10%),
+                    radial-gradient(circle at 75% 75%, rgba(255,255,255,0.65) 0 9%, transparent 10%);
+  background-size: clamp(32px, 8vmin, 64px) clamp(32px, 8vmin, 64px);
+  color: var(--cocoa);
+  font-family: var(--font-display);
+  overflow: hidden;
+  padding-left: max(env(safe-area-inset-left, 0px), clamp(0px, 2vw, 16px));
+  padding-right: max(env(safe-area-inset-right, 0px), clamp(0px, 2vw, 16px));
+  padding-top: max(env(safe-area-inset-top, 0px), clamp(0px, 1vh, 12px));
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), clamp(0px, 1vh, 12px));
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+#stage {
+  position: relative;
+  height: 100%;
+  max-height: 100%;
+  aspect-ratio: 9 / 16;
+  max-width: 100%;
+  border-radius: clamp(0px, 3.5vmin, 28px);
+  overflow: hidden;
+  background: var(--pink);
+  box-shadow: 0 clamp(4px, 2vmin, 18px) clamp(12px, 5vmin, 50px) rgba(201, 85, 140, 0.35),
+              0 0 0 clamp(2px, 0.8vmin, 6px) var(--white);
+  container-type: size;
+  cursor: pointer;
+}
+/* On very small screens (width < 400px) remove the outer ring to maximise play area */
+@media (max-width: 400px) {
+  body { padding: max(env(safe-area-inset-top,0px),4px) max(env(safe-area-inset-right,0px),0px) max(env(safe-area-inset-bottom,0px),4px) max(env(safe-area-inset-left,0px),0px); }
+  #stage { border-radius: clamp(0px, 2vmin, 14px); box-shadow: 0 4px 16px rgba(201,85,140,0.3), 0 0 0 2px var(--white); }
+}
+/* Landscape: constrain by height, let width follow the 9:16 ratio */
+@media (orientation: landscape) {
+  body { padding-left: max(env(safe-area-inset-left,0px),8px); padding-right: max(env(safe-area-inset-right,0px),8px); }
+  #stage { height: 100%; width: auto; }
+}
+#view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.screen { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+.screen > * { pointer-events: auto; }
+.screen .pass { pointer-events: none; }
+.modal { pointer-events: auto; cursor: default; }
+
+/* Sticker-style outlined lettering */
+.outline-pink { color: var(--white); text-shadow: 0 0 0.9cqw var(--pink-deep), 0.45cqw 0.45cqw 0 var(--pink-deep), -0.45cqw 0.45cqw 0 var(--pink-deep), 0.45cqw -0.45cqw 0 var(--pink-deep), -0.45cqw -0.45cqw 0 var(--pink-deep), 0.6cqw 0 0 var(--pink-deep), -0.6cqw 0 0 var(--pink-deep), 0 0.6cqw 0 var(--pink-deep), 0 -0.6cqw 0 var(--pink-deep), 0 1.2cqw 0 rgba(122, 62, 42, 0.3); }
+.outline-cocoa { text-shadow: 0.5cqw 0.5cqw 0 var(--cocoa), -0.5cqw 0.5cqw 0 var(--cocoa), 0.5cqw -0.5cqw 0 var(--cocoa), -0.5cqw -0.5cqw 0 var(--cocoa), 0.7cqw 0 0 var(--cocoa), -0.7cqw 0 0 var(--cocoa), 0 0.7cqw 0 var(--cocoa), 0 -0.7cqw 0 var(--cocoa), 0 1.3cqw 0 rgba(122, 62, 42, 0.3); }
+
+/* Candy buttons with a darker base for depth */
+.btn {
+  --fill: var(--pink-deep); --base: var(--raspberry);
+  font: 700 calc(84cqw / 10.8) / 1 var(--font-display);
+  letter-spacing: 0.02em;
+  color: var(--white);
+  background: var(--fill);
+  border: 0.6cqw solid var(--white);
+  border-radius: 999px;
+  box-shadow: 0 1.1cqw 0 var(--base), 0 2.2cqw 3cqw rgba(122, 62, 42, 0.18);
+  padding: 0 4cqw;
+  display: inline-flex; align-items: center; justify-content: center; gap: 2cqw;
+  cursor: pointer;
+  text-shadow: 0 0.35cqw 0 var(--base);
+  transition: transform 0.08s, box-shadow 0.08s, filter 0.15s;
+}
+.btn:hover { filter: brightness(1.05); }
+.btn:active { transform: translateY(0.8cqw); box-shadow: 0 0.3cqw 0 var(--base); }
+.btn:focus-visible { outline: 0.6cqw dashed var(--cocoa); outline-offset: 0.8cqw; }
+.btn img { width: 1.1em; height: 1.1em; filter: drop-shadow(0 0.35cqw 0 var(--base)); }
+.btn.round { padding: 0; border-radius: 50%; }
+.btn.yellow { --fill: var(--cheese); --base: #C98E1C; }
+.btn.green { --fill: var(--lettuce); --base: #4F8A37; }
+.btn.light { --fill: var(--pink); --base: #CF7EA2; }
+.btn.off { --fill: var(--toggle-off); --base: #8E7884; }
+
+.pill { background: rgba(255, 244, 232, 0.95); border: 0.4cqw solid var(--white); border-radius: 999px; padding: 1cqw 3.4cqw; display: inline-flex; align-items: center; gap: 1.4cqw; color: var(--cocoa); font-weight: 600; box-shadow: 0 1cqw 2cqw rgba(201, 85, 140, 0.18); }
+.pill img { width: 1.25em; height: 1.25em; }
+
+/* ---------------- Welcome ---------------- */
+#menu .top { align-self: stretch; display: flex; justify-content: flex-end; padding: 3cqw 4cqw 0; }
+#menu .top .btn { width: 12cqw; height: 12cqw; font-size: 4cqw; }
+#menu .top .btn img { width: 7cqw; height: 7cqw; }
+/* Creamy Bites medallion: cream face, polished gold frame, soft glow and a slow light sweep. */
+/* Soft cream fade behind the header so the table props don't compete with the title. */
+#menu::before { content: ""; position: absolute; inset: 0 0 auto; height: 62%; pointer-events: none;
+  background: linear-gradient(to bottom, rgba(255, 245, 249, 0.92) 0%, rgba(255, 245, 249, 0.82) 55%, rgba(255, 245, 249, 0) 100%); }
+#menu > * { position: relative; }
+.brand { display: flex; flex-direction: column; align-items: center; margin-top: -3cqw; pointer-events: none; }
+.medal { position: relative; width: 36cqw; aspect-ratio: 1; border-radius: 50%; padding: 1.8cqw;
+  background: conic-gradient(from 200deg, #F6E2A8, #D4A84E, #FBEBB8, #B8862F, #E9C77A, #F6E2A8);
+  box-shadow: 0 0 0 0.5cqw rgba(122, 82, 26, 0.35), 0 2.4cqw 5cqw rgba(140, 70, 80, 0.32), 0 0 9cqw rgba(255, 236, 200, 0.9);
+  animation: popIn 0.6s cubic-bezier(.2, 1.5, .4, 1) both; overflow: hidden; transform-style: preserve-3d; transition: transform .7s cubic-bezier(.2,.75,.25,1); }
+.medal:hover, .medal:active { transform: rotateY(180deg); }
+.medal::before { content: ""; position: absolute; inset: 1.8cqw; z-index: 1; border-radius: 50%;
+  background: #FFFDF8 url('img/CreamyBites.jpg') center / cover; transform: rotateY(180deg); backface-visibility: hidden; }
+.medal img { width: 100%; height: 100%; border-radius: 50%; display: block; object-fit: cover; background: #FFFDF8;
+  box-shadow: inset 0 0 0 0.4cqw rgba(122, 82, 26, 0.35); transform: scale(1.04); backface-visibility: hidden; }
+.medal::after { content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.55) 48%, transparent 60%); background-size: 260% 100%; animation: shine 4.5s ease-in-out infinite; backface-visibility: hidden; }
+.presents { margin-top: 1.2cqw; font: 600 calc(26cqw / 10.8) / 1 var(--font-display); letter-spacing: 0.5em; padding-left: 0.5em; color: #B8862F; }
+@keyframes shine { 0%, 55% { background-position: 130% 0; } 100% { background-position: -30% 0; } }
+.logo { display: flex; flex-direction: column; align-items: center; margin-top: 0.6cqw; pointer-events: none; }
+.logo .l1 { font: 700 calc(112cqw / 10.8) / 0.95 var(--font-display); transform: rotate(-4deg); animation: wobbleA 3.4s ease-in-out infinite, popIn 0.55s cubic-bezier(.2, 1.6, .4, 1) both; }
+.logo .l2 { font: 700 calc(128cqw / 10.8) / 0.95 var(--font-display); color: var(--cheese); transform: rotate(3deg); animation: wobbleB 3.4s ease-in-out infinite, popIn 0.55s 0.1s cubic-bezier(.2, 1.6, .4, 1) both; }
+.tagline { margin-top: 1.6cqw; font: 600 calc(32cqw / 10.8) / 1.2 var(--font-display); color: var(--cocoa); opacity: 0.75; }
+.menu-gap { flex: 1; min-height: 0; }
+/* Bottom card: level, hint, PLAY and best score, nothing else. */
+.sheet { align-self: stretch; margin: 0 5cqw 5cqw; padding: 4cqw 5cqw 3.6cqw; display: flex; flex-direction: column; align-items: center; gap: 2.4cqw;
+  background: rgba(255, 251, 253, 0.95); border: 0.5cqw solid var(--white); border-radius: 7cqw; box-shadow: 0 2cqw 6cqw rgba(201, 85, 140, 0.25); cursor: default; }
+#menu .play { align-self: stretch; height: 14.5cqw; }
+/* Difficulty: three equal, finger-sized pills (about 44 px tall on a phone), the chosen one filled. */
+/* Difficulty: one segmented switch (each part about 44 px tall on a phone). */
+#levels { --level-index: 0; position: relative; isolation: isolate; align-self: stretch; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1cqw; padding: 1cqw; border-radius: 999px; background: rgba(232, 121, 173, 0.12); }
+#levels::before { content: ""; position: absolute; z-index: -1; top: 1cqw; bottom: 1cqw; left: 1cqw; width: calc((100% - 4cqw) / 3); border-radius: 999px;
+  background: var(--pink-deep); box-shadow: 0 0.8cqw 1.8cqw rgba(201, 85, 140, 0.35); transform: translateX(calc(var(--level-index) * (100% + 1cqw))); transition: transform 0.32s cubic-bezier(.22, .8, .25, 1); pointer-events: none; }
+#levels button { position: relative; z-index: 0; min-height: 10.5cqw; border: 0; border-radius: 999px; padding: 0; cursor: pointer; background: transparent;
+  color: var(--cocoa); font: 700 calc(36cqw / 10.8) / 1 var(--font-display); letter-spacing: 0.04em; transition: color 0.2s ease; }
+#levels button:focus-visible { outline: 0.6cqw dashed var(--cocoa); outline-offset: 0.4cqw; }
+#levels button[aria-pressed="true"] { color: var(--white); }
+#levelHint { min-height: 1.2em; font: 600 calc(29cqw / 10.8) / 1.2 var(--font-display); color: var(--cocoa); opacity: 0.8;
+  text-align: center; }
+#menu .best { display: inline-flex; align-items: center; gap: 0.4em; font: 600 calc(30cqw / 10.8) / 1 var(--font-display); color: var(--raspberry); letter-spacing: 0.06em; }
+#menu .best img { width: 1.3em; height: 1.3em; }
+
+/* ---------------- HUD ---------------- */
+/* One score box, centred: level + label, the score, then lives and best score. */
+#hud .bar { align-self: stretch; display: grid; grid-template-columns: 12cqw 1fr 12cqw; align-items: start; justify-items: center; padding: 3cqw 4cqw 0; pointer-events: none; }
+#hud .bar > * { pointer-events: auto; }
+#hud .bar .btn { width: 12cqw; height: 12cqw; }
+#hud .bar .btn img { width: 6.5cqw; height: 6.5cqw; }
+#scoreBox { pointer-events: none; min-width: 50cqw; padding: 1.6cqw 4.6cqw 2cqw; text-align: center; color: var(--cocoa);
+  background: #FFFBFD; border: 0.5cqw solid var(--white); border-radius: 5cqw;
+  box-shadow: 0 1.2cqw 3.2cqw rgba(201, 85, 140, 0.22); }
+.sb-label { font: 700 calc(31cqw / 10.8) / 1 var(--font-display); letter-spacing: 0.14em; color: var(--raspberry); }
+.sb-label .dot { margin: 0 0.6em; opacity: 0.5; }
+#score { font: 700 calc(100cqw / 10.8) / 1.05 var(--font-display); color: var(--pink-deep); transition: transform 0.12s; font-variant-numeric: tabular-nums; }
+#score.bump { transform: scale(1.14); transition: none; }
+.sb-foot { display: flex; align-items: center; justify-content: space-between; gap: 3cqw; margin-top: 0.8cqw; padding-top: 1.2cqw; border-top: 0.3cqw solid rgba(232, 121, 173, 0.18); }
+.sb-best { font: 600 calc(32cqw / 10.8) / 1 var(--font-display); letter-spacing: 0.08em; color: var(--cocoa); opacity: 0.8; }
+.sb-best { display: inline-flex; align-items: center; gap: 0.35em; }
+.sb-best img { width: 1.25em; height: 1.25em; }
+.sb-best b { font-weight: 700; opacity: 1; }
+#hearts { display: flex; gap: 1cqw; pointer-events: none; }
+#hearts svg { width: 5.4cqw; height: 5.4cqw; transition: transform 0.25s; }
+#hearts svg.lost { transform: scale(0.75); opacity: 0.45; }
+#hearts svg.lost path { fill: #FFFFFF; }
+#hearts svg.pop { animation: heartPop 0.5s ease-out; }
+@keyframes heartPop { 30% { transform: scale(1.5) rotate(-12deg); } 100% { transform: scale(0.75); } }
+#combo { margin-top: 1.8cqw; font-size: calc(30cqw / 10.8); background: var(--cheese); pointer-events: none; animation: comboWiggle 1s ease-in-out infinite; }
+#tapHint { margin-top: auto; margin-bottom: 18cqw; display: flex; flex-direction: column; align-items: center; pointer-events: none; animation: pulse 1.1s ease-in-out infinite; }
+#tapHint img { width: 16cqw; }
+#tapHint span { font: 600 calc(52cqw / 10.8) / 1.1 var(--font-display); }
+#tapHint small { margin-top: 1cqw; font: 600 calc(34cqw / 10.8) / 1.1 var(--font-display); }
+
+#popups { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.popup { position: absolute; transform: translate(-50%, -50%); font: 700 calc(56cqw / 10.8) / 1 var(--font-display); white-space: nowrap; animation: floatUp 1.1s ease-out forwards; }
+.popup.big { animation-duration: 1.5s; }
+
+/* ---------------- Pause ---------------- */
+.veil { position: absolute; inset: 0; background: rgba(232, 121, 173, 0.42); }
+.veil.soft { background: rgba(255, 214, 231, 0.3); }
+.card { position: relative; background: rgba(255, 244, 232, 0.97); border: 0.8cqw solid var(--white); border-radius: 7cqw; box-shadow: 0 2cqw 6cqw rgba(201, 85, 140, 0.35); display: flex; flex-direction: column; align-items: center; gap: 2.2cqw; }
+#pause { justify-content: center; }
+#pause .card { width: 80cqw; padding: 4cqw 5cqw 5.5cqw; animation: cardIn 0.28s cubic-bezier(.2, 1.4, .4, 1) both; }
+#pause h2 { margin: 0; font: 700 calc(104cqw / 10.8) / 1 var(--font-display); }
+#pause .mini { width: 24cqw; margin-top: -1cqw; }
+#pause .wide { width: 60cqw; height: 13cqw; font-size: calc(58cqw / 10.8); }
+#pause .row { display: flex; gap: 3cqw; }
+#pause .toggle { width: 28.5cqw; height: 12cqw; font-size: calc(42cqw / 10.8); }
+
+/* ---------------- Game over ---------------- */
+#over .title { margin-top: 6cqw; font: 700 calc(86cqw / 10.8) / 1 var(--font-display); animation: dropIn 0.45s cubic-bezier(.2, 1.4, .4, 1) both; transform: rotate(-3deg); }
+#over .stars { display: flex; align-items: flex-end; gap: 1cqw; margin-top: 1.5cqw; pointer-events: none; }
+#over .stars img { width: 16cqw; transform: scale(0); }
+#over .stars img.mid { width: 19.5cqw; align-self: flex-start; }
+#over .stars img.show { animation: starPop 0.4s cubic-bezier(.2, 1.8, .4, 1) forwards; }
+#over .ribbon { margin-top: 1.4cqw; background: var(--cheese); font-size: calc(56cqw / 10.8); font-weight: 700; animation: ribbon 1.2s ease-in-out infinite; }
+#over .card { margin: auto 4.6cqw 6cqw; align-self: stretch; padding: 3cqw 4cqw 4.5cqw; animation: slideUp 0.45s cubic-bezier(.2, 1.2, .4, 1) both; }
+#over .scoreRow { display: flex; align-items: center; align-self: stretch; }
+#over .scoreRow img { width: 23cqw; animation: hop 0.9s ease-in-out infinite; transform-origin: 50% 100%; }
+#over .numbers { flex: 1; display: flex; flex-direction: column; align-items: center; }
+#over .label { font-size: calc(44cqw / 10.8); color: var(--raspberry); font-weight: 600; letter-spacing: 0.08em; }
+#finalScore { font: 700 calc(132cqw / 10.8) / 1 var(--font-display); }
+#over .bestLine { font-size: calc(44cqw / 10.8); font-weight: 600; }
+#over .stats { font-size: calc(33cqw / 10.8); opacity: 0.85; text-align: center; }
+#over .buttons { display: flex; gap: 2.4cqw; margin-top: 1cqw; }
+#over .again { width: 52cqw; height: 14cqw; font-size: calc(52cqw / 10.8); }
+#over .home { width: 14cqw; height: 14cqw; }
+#over .home img { width: 7.5cqw; height: 7.5cqw; }
+
+#loading { position: absolute; inset: 0; display: grid; place-items: center; font-size: calc(48cqw / 10.8); color: var(--white); }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes hop { 0%, 100% { transform: translateY(0) scale(1.03, 0.97); } 50% { transform: translateY(-5%) scale(0.98, 1.02); } }
+@keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+@keyframes wobbleA { 0%, 100% { rotate: -2deg; } 50% { rotate: 1deg; } }
+@keyframes wobbleB { 0%, 100% { rotate: 1deg; } 50% { rotate: -2deg; } }
+@keyframes popIn { from { scale: 0.3; opacity: 0; } to { scale: 1; opacity: 1; } }
+@keyframes floatUp { 0% { scale: 0.4; opacity: 1; } 16% { scale: 1.18; } 30% { scale: 1; } 70% { opacity: 1; } 100% { translate: 0 -14cqw; opacity: 0; } }
+@keyframes comboWiggle { 0%, 100% { rotate: -3deg; } 50% { rotate: 3deg; } }
+@keyframes cardIn { from { scale: 0.85; opacity: 0; } to { scale: 1; opacity: 1; } }
+@keyframes dropIn { from { translate: 0 -12cqw; opacity: 0; } to { translate: 0 0; opacity: 1; } }
+@keyframes slideUp { from { translate: 0 40cqw; } to { translate: 0 0; } }
+@keyframes starPop { 0% { transform: scale(0); } 60% { transform: scale(1.25) rotate(8deg); } 100% { transform: scale(1) rotate(0); } }
+@keyframes ribbon { 0%, 100% { rotate: -4deg; scale: 1; } 50% { rotate: 4deg; scale: 1.06; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; } }
+</style>
+
+<div id="stage" aria-label="Burger Tower game">
+  <canvas id="view"></canvas>
+  <div id="popups"></div>
+  <div id="loading" class="outline-pink">Heating the grill…</div>
+
+  <section id="menu" class="screen" hidden>
+    <div class="top"><button id="soundToggle" class="btn round" aria-label="Sound on or off"><img id="soundIcon" src="img/SoundOn.png" alt=""></button></div>
+    <div class="brand" aria-label="Creamy Bites">
+      <div class="medal"><img src="img/CreamyBites.jpg" alt="Creamy Bites - Love at first bite"></div>
+      <div class="presents">PRESENTS</div>
+    </div>
+    <div class="logo">
+      <div class="l1 outline-pink">BURGER</div>
+      <div class="l2 outline-cocoa">TOWER</div>
+      <div class="tagline">Stack it tall, stack it yummy!</div>
+    </div>
+    <div class="menu-gap pass"></div>
+    <div class="sheet">
+      <div id="levels" role="group" aria-label="Choose difficulty">
+        <button type="button" data-level="easy" aria-pressed="true">EASY</button>
+        <button type="button" data-level="medium" aria-pressed="false">MEDIUM</button>
+        <button type="button" data-level="hard" aria-pressed="false">HARD</button>
+      </div>
+      <div id="levelHint" aria-live="polite">Slow swing  •  big catch zone  •  landing guide</div>
+      <button id="playBtn" class="btn play"><img src="img/Play.png" alt="">PLAY</button>
+      <div class="best"><img src="img/StarFilled.png" alt=""><span id="menuBest">Tap PLAY to start</span></div>
+    </div>
+  </section>
+
+  <section id="hud" class="screen" hidden>
+    <div class="bar">
+      <span class="bar-side" aria-hidden="true"></span>
+      <div id="scoreBox" role="status" aria-label="Score">
+        <div class="sb-label"><span id="levelBadge">EASY</span><span class="dot">•</span>SCORE</div>
+        <div id="score">0</div>
+        <div class="sb-foot"><div id="hearts" aria-label="Lives"></div><span class="sb-best"><img src="img/StarFilled.png" alt="">BEST <b id="hudBest">0</b></span></div>
+      </div>
+      <button id="pauseBtn" class="btn round" aria-label="Pause"><img src="img/Pause.png" alt=""></button>
+    </div>
+    <div id="combo" class="pill" hidden>COMBO x2</div>
+    <div id="tapHint" class="outline-pink"><img src="img/TapHint.png" alt=""><span>Tap to let go!</span><small>Drop it when the ring glows gold</small></div>
+  </section>
+
+  <section id="pause" class="screen modal" hidden>
+    <div class="veil"></div>
+    <div class="card">
+      <h2 class="outline-pink">Paused</h2>
+      <img class="mini" src="img/Mascot.png" alt="">
+      <button id="resumeBtn" class="btn wide"><img src="img/Play.png" alt="">RESUME</button>
+      <button id="restartBtn" class="btn wide yellow"><img src="img/Restart.png" alt="">RESTART</button>
+      <div class="row">
+        <button id="musicBtn" class="btn toggle light"><img id="musicIcon" src="img/MusicOn.png" alt="">MUSIC</button>
+        <button id="sfxBtn" class="btn toggle light"><img id="sfxIcon" src="img/SoundOn.png" alt="">SOUNDS</button>
+      </div>
+      <button id="homeBtn" class="btn wide green"><img src="img/Home.png" alt="">HOME</button>
+    </div>
+  </section>
+
+  <section id="over" class="screen modal" hidden>
+    <div class="veil soft"></div>
+    <div id="overTitle" class="title outline-pink">Tasty tower!</div>
+    <div class="stars"><img src="img/StarEmpty.png" alt=""><img class="mid" src="img/StarEmpty.png" alt=""><img src="img/StarEmpty.png" alt=""></div>
+    <div id="ribbon" class="ribbon pill" hidden>NEW BEST!</div>
+    <div class="card">
+      <div class="scoreRow">
+        <img id="overMascot" src="img/MascotCheer.png" alt="">
+        <div class="numbers">
+          <div class="label">SCORE</div>
+          <div id="finalScore" class="outline-pink">0</div>
+          <div id="overBest" class="bestLine">BEST 0</div>
+        </div>
+      </div>
+      <div id="overStats" class="stats"></div>
+      <div class="buttons">
+        <button id="againBtn" class="btn again"><img src="img/Restart.png" alt="">PLAY AGAIN</button>
+        <button id="overHomeBtn" class="btn round green home" aria-label="Home"><img src="img/Home.png" alt=""></button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<!-- INLINE src/creamy-bites-sdk.js -->
+<!-- INLINE src/core.js -->
+<!-- INLINE src/game.js -->
+<!-- INLINE src/creamy-bites-adapter.js -->

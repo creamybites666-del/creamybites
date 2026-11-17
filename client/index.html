@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#FFF9F2" />
+    <meta name="description" content="Creamy Bites — grab a snack, pick a game and have some fun. Love at first bite." />
+    <meta name="color-scheme" content="light" />
+    <link rel="icon" type="image/png" href="/icons/favicon-64.png" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <!-- Start critical API requests while the JavaScript bundle downloads (same-origin, credentials included). -->
+    <link rel="preload" href="/api/home" as="fetch" crossorigin="anonymous" />
+    <link rel="preload" href="/api/guest/me" as="fetch" crossorigin="anonymous" />
+    <link rel="preload" href="/api/config" as="fetch" crossorigin="anonymous" />
+    <title>Creamy Bites · Play at first click</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>Creamy Bites needs JavaScript to play games.</noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
