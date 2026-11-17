@@ -41,6 +41,42 @@ describe('environment defaults', () => {
     expect(e.gameIsolation).toBe('sandbox');
     expect(e.GAME_STORAGE_PROVIDER).toBe('gridfs');
   });
+  it('treats empty dashboard values as unset (the Render crash: APP_ORIGIN="" / GAMES_PUBLIC_ORIGIN="")', () => {
+    const e = loadEnv({
+      SESSION_SECRET: 'x'.repeat(40),
+      RENDER: 'true',
+      RENDER_EXTERNAL_URL: 'https://creamy-b2e7.onrender.com',
+      APP_ORIGIN: '',
+      API_ORIGIN: '  ',
+      GAMES_PUBLIC_ORIGIN: '',
+      GAMES_PORT: '',
+      COOKIE_SECURE: '',
+    } as NodeJS.ProcessEnv);
+    expect(e.APP_ORIGIN).toBe('https://creamy-b2e7.onrender.com');
+    expect(e.GAMES_PUBLIC_ORIGIN).toBe('https://creamy-b2e7.onrender.com');
+    expect(e.gameIsolation).toBe('sandbox');
+    expect(e.GAMES_PORT).toBeUndefined();
+  });
+
+  it('accepts origins without a scheme, with quotes, paths or trailing slashes', () => {
+    const e = loadEnv({
+      SESSION_SECRET: 'x'.repeat(40),
+      APP_ORIGIN: 'creamy-b2e7.onrender.com',
+      GAMES_PUBLIC_ORIGIN: '"https://games.creamybites.in/"',
+      API_ORIGIN: 'https://creamy-b2e7.onrender.com/api/',
+    } as NodeJS.ProcessEnv);
+    expect(e.APP_ORIGIN).toBe('https://creamy-b2e7.onrender.com');
+    expect(e.API_ORIGIN).toBe('https://creamy-b2e7.onrender.com');
+    expect(e.GAMES_PUBLIC_ORIGIN).toBe('https://games.creamybites.in');
+    expect(loadEnv({ SESSION_SECRET: 'x'.repeat(40), APP_ORIGIN: 'localhost:5173' } as NodeJS.ProcessEnv).APP_ORIGIN).toBe('http://localhost:5173');
+  });
+
+  it('reports a genuinely invalid origin with the value it received', () => {
+    expect(() => loadEnv({ SESSION_SECRET: 'x'.repeat(40), APP_ORIGIN: 'not a url at all' } as NodeJS.ProcessEnv)).toThrow(
+      /APP_ORIGIN: .*\(got "not a url at all"\)/,
+    );
+  });
+
   it('keeps a separate games origin when one is configured', () => {
     const e = loadEnv({
       SESSION_SECRET: 'x'.repeat(40),

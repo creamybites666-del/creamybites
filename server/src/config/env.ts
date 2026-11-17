@@ -64,10 +64,52 @@ export type Env = Omit<z.infer<typeof EnvSchema>, 'APP_ORIGIN' | 'API_ORIGIN' | 
 
 let cached: Env | null = null;
 
-export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
+const ORIGIN_KEYS = ['APP_ORIGIN', 'API_ORIGIN', 'GAMES_PUBLIC_ORIGIN', 'RENDER_EXTERNAL_URL'] as const;
+
+/**
+ * Hosting dashboards make it easy to save a variable with an empty value, or a domain without
+ * "https://". Treat empty values as unset and turn bare hosts into origins, so the server starts
+ * with sensible defaults instead of crashing.
+ */
+export function normalizeEnvSource(raw: NodeJS.ProcessEnv): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [key, value] of Object.entries(raw)) {
+    if (typeof value !== 'string') continue;
+    const cleaned = value.trim().replace(/^(['"])(.*)\1$/, '$2').trim();
+    if (cleaned === '') continue;
+    out[key] = cleaned;
+  }
+  for (const key of ORIGIN_KEYS) {
+    if (out[key]) out[key] = normalizeOrigin(out[key]);
+  }
+  return out;
+}
+
+function normalizeOrigin(value: string) {
+  let candidate = value;
+  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(candidate)) {
+    candidate = `${/^(localhost|127\.|\[::1\])/i.test(candidate) ? 'http' : 'https'}://${candidate}`;
+  }
+  try {
+    const url = new URL(candidate);
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url.origin : value;
+  } catch {
+    return value;
+  }
+}
+
+export function loadEnv(rawSource: NodeJS.ProcessEnv = process.env): Env {
+  const source = normalizeEnvSource(rawSource);
   const parsed = EnvSchema.safeParse(source);
   if (!parsed.success) {
-    const issues = parsed.error.issues.map((i) => `  - ${i.path.join('.')}: ${i.message}`).join('\n');
+    const issues = parsed.error.issues
+      .map((i) => {
+        const key = String(i.path[0] ?? '');
+        // Origins are public values, so echo them to make the mistake obvious (never secrets).
+        const shown = (ORIGIN_KEYS as readonly string[]).includes(key) ? ` (got "${source[key]}")` : '';
+        return `  - ${i.path.join('.')}: ${i.message}${shown}`;
+      })
+      .join('\n');
     throw new Error(`Invalid environment configuration:\n${issues}`);
   }
   const e = parsed.data;

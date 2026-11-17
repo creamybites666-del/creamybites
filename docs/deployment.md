@@ -13,8 +13,10 @@ isolated game origin. You need two hostnames pointing at it, e.g. `creamybites.e
    * `SESSION_SECRET` — 48+ random characters
    * `NODE_ENV=production`, `CLIENT_DIST_PATH=../client/dist`, `TRUST_PROXY=1`
    * `ADMIN_BOOTSTRAP_TOKEN` — 16+ random characters, only until the first admin exists
-   * Leave `APP_ORIGIN`, `API_ORIGIN` and `GAMES_PUBLIC_ORIGIN` **unset**: the server uses Render's
-     `RENDER_EXTERNAL_URL` and serves games from the same domain in an opaque-origin sandbox.
+   * Leave `APP_ORIGIN`, `API_ORIGIN` and `GAMES_PUBLIC_ORIGIN` **unset or empty**: the server uses
+     Render's `RENDER_EXTERNAL_URL` and serves games from the same domain in an opaque-origin
+     sandbox. If you do set them, a bare domain (`creamy-b2e7.onrender.com`) is accepted and
+     treated as `https://…`.
    * Storage defaults to **MongoDB GridFS** on Render, so uploaded games and photos survive
      redeploys and free-tier restarts (Render's disk is ephemeral).
 3. Deploy, open `https://<service>.onrender.com/admin`, create the owner with the bootstrap token,
