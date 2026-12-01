@@ -59,17 +59,15 @@ guest creation, score submission and login, JSON body limit 100 KB, `x-powered-b
 
 ## Café-only play (`server/src/services/playAccess.ts`)
 
+* Wi-Fi only: a visitor may play when their public IP matches the café network (IPv4 exactly,
+  IPv6 by /64) reported by the Wi-Fi beacon or trusted by an admin. There is no code or pass.
 * Enforced on the server: `/api/play/launch/:slug` and `/api/sessions` return `403 cafe_only`, game
   detail responses carry no launch URL, and open game-file links (`/g/…`) are refused. Players get
-  HMAC-signed, expiring `/s/` links instead.
-* Counter key: a random secret stored only as a hash; creating a new link revokes the old one.
-  Heartbeats from private/loopback addresses are ignored in production.
-* Play Pass: an HMAC-signed cookie (`HttpOnly`, `SameSite=Lax`) holding only its expiry. Codes are
-  derived from the session secret and the current minute (two minutes of grace), and redeeming is
-  rate-limited.
-* The café is recognised by public IP, so it is a deterrent, not strong proof of location: someone
-  can photograph the QR and use it from outside for up to a minute, and a Play Pass lasts as long as
-  configured. Keep the pass short if that matters.
+  HMAC-signed `/s/` links that expire after 6 hours.
+* Beacon key: a random secret stored only as a hash; creating a new link revokes the old one.
+  Beacon check-ins from private/loopback addresses are ignored in production.
+* It is a deterrent based on the café's public address, not strong proof of location: anyone who
+  shares that address (the café Wi-Fi) can play, and a signed game link keeps working for its 6 hours.
 * The visitor IP comes from `CLIENT_IP_HEADER` (default `cf-connecting-ip` on Render) or the
   trusted proxy chain. Never point it at a header clients can set themselves.
 

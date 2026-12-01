@@ -6,7 +6,7 @@ import type { Express } from 'express';
 import { createApp } from '../src/app.js';
 import { createGamesApp } from '../src/gamesApp.js';
 import { zipDir } from '../src/dev/zipDir.js';
-import { currentCode, networkKey, onCafeNetwork, verifyCode, type PlaySettings } from '../src/services/playAccess.js';
+import { networkKey, onCafeNetwork, type PlaySettings } from '../src/services/playAccess.js';
 import { APP_ORIGIN, HARNESS_DIR, setupTestEnv } from './helpers.js';
 
 /** Visitors are simulated on different networks through the x-test-ip header. */
@@ -64,34 +64,22 @@ describe('network and code helpers', () => {
   });
 
   it('expires beacon networks but keeps admin-trusted ones', () => {
-    const base: PlaySettings = { cafeOnly: true, wifiEnabled: true, qrEnabled: true, passMinutes: 180, networkTtlMinutes: 60, networks: [] };
+    const base: PlaySettings = { cafeOnly: true, networkTtlMinutes: 60, networks: [] };
     const old = new Date(Date.now() - 2 * 60 * 60_000);
     expect(onCafeNetwork(HOME_V4, { ...base, networks: [{ value: HOME_V4, family: 'ipv4', source: 'beacon', lastSeenAt: old }] })).toBe(false);
     expect(onCafeNetwork(HOME_V4, { ...base, networks: [{ value: HOME_V4, family: 'ipv4', source: 'manual', lastSeenAt: old }] })).toBe(true);
-    expect(onCafeNetwork(HOME_V4, { ...base, wifiEnabled: false, networks: [{ value: HOME_V4, family: 'ipv4', source: 'manual', lastSeenAt: old }] })).toBe(false);
+    expect(onCafeNetwork(HOME_V4, { ...base, networks: [{ value: HOME_V4, family: 'ipv4', source: 'beacon', lastSeenAt: new Date() }] })).toBe(true);
   });
 
-  it('accepts the current and two previous counter codes only', () => {
-    const now = Date.now();
-    expect(verifyCode(currentCode(now).code, now)).toBe(true);
-    expect(verifyCode(currentCode(now - 120_000).code, now)).toBe(true);
-    expect(verifyCode(currentCode(now - 4 * 60_000).code, now)).toBe(false);
-    expect(verifyCode(currentCode(now).code.toLowerCase(), now)).toBe(true);
-    expect(verifyCode('ZZZZZZ', now)).toBe(currentCode(now).code === 'ZZZZZZ');
-  });
 });
 
 describe('café-only play', () => {
   it('is off by default: games play anywhere through open links', async () => {
     const access = await request(app).get('/api/play/access').set('x-test-ip', HOME_V4).expect(200);
-    expect(access.body).toEqual(expect.objectContaining({ cafeOnly: false, allowed: true, via: 'open', wifiEnabled: true, qrEnabled: false }));
+    expect(access.body).toEqual(expect.objectContaining({ cafeOnly: false, allowed: true, via: 'open' }));
     const launch = await request(app).get('/api/play/launch/harness').set('x-test-ip', HOME_V4).expect(200);
     expect(pathOf(launch.body.url)).toMatch(/^\/g\//);
     await request(gamesHost).get(pathOf(launch.body.url)).expect(200);
-  });
-
-  it('refuses to lock everyone out', async () => {
-    await admin.put('/api/admin/play').set(origin).send({ cafeOnly: true, wifiEnabled: false, qrEnabled: false }).expect(400);
   });
 
   it('locks playing (not browsing) outside the café once switched on', async () => {
@@ -115,7 +103,7 @@ describe('café-only play', () => {
     await request(gamesHost).get(`/g/${g.id}/${g.activePackage}/index.html`).expect(403);
   });
 
-  it('the counter screen must be linked, then registers the café network and shows a rotating code', async () => {
+  it('the Wi-Fi beacon must be linked, then registers the café network', async () => {
     await request(app).post('/api/counter/heartbeat').set(origin).set('x-test-ip', CAFE_V6).expect(401);
     const link = await admin.post('/api/admin/play/counter-key').set(origin).expect(201);
     expect(link.body.url).toBe(`${APP_ORIGIN}/counter#key=${link.body.key}`);
@@ -125,7 +113,8 @@ describe('café-only play', () => {
       .set('x-test-ip', CAFE_V6)
       .set('x-counter-key', link.body.key)
       .expect(200);
-    expect(beat.body.code).toMatch(/^[A-Z2-9]{6}$/);
+    expect(beat.body).toEqual(expect.objectContaining({ cafeOnly: true }));
+    expect(beat.body.code).toBeUndefined(); // Wi-Fi only: no unlock codes exist
     expect(beat.body.network).toEqual({ value: '2405:201:e065:5805::/64', family: 'ipv6' });
     await request(app).post('/api/counter/heartbeat').set(origin).set('x-counter-key', 'wrong-key-wrong-key-wrong-key').expect(401);
   });
@@ -149,24 +138,11 @@ describe('café-only play', () => {
     expect(home.body.allowed).toBe(false);
   });
 
-  it('gives mobile-data customers a time-limited Play Pass for the code on the counter', async () => {
-    const phone = request.agent(app);
-    // Counter codes are an opt-in backup: refused until the admin switches them on.
-    await phone.post('/api/play/pass').set(origin).set('x-test-ip', HOME_V4).send({ code: currentCode().code }).expect(400);
-    await admin.put('/api/admin/play').set(origin).send({ qrEnabled: true }).expect(200);
-    await phone.post('/api/play/pass').set(origin).set('x-test-ip', HOME_V4).send({ code: 'ABCD23' === currentCode().code ? 'ABCD24' : 'ABCD23' }).expect(422);
-    const ok = await phone.post('/api/play/pass').set(origin).set('x-test-ip', HOME_V4).send({ code: currentCode().code }).expect(200);
-    expect(ok.body.passExpiresAt).toBeGreaterThan(Date.now() + 2 * 60 * 60_000);
-    const access = await phone.get('/api/play/access').set('x-test-ip', HOME_V4).expect(200);
-    expect(access.body).toEqual(expect.objectContaining({ allowed: true, via: 'pass' }));
-    await phone.get('/api/play/launch/harness').set('x-test-ip', HOME_V4).expect(200);
-    // A forged pass cookie is ignored.
-    const forged = await request(app)
-      .get('/api/play/access')
-      .set('x-test-ip', HOME_V4)
-      .set('Cookie', `cb_play_pass=${Date.now() + 999999}.forged`)
-      .expect(200);
+  it('has no QR / Play Pass way in: mobile data stays locked', async () => {
+    await request(app).post('/api/play/pass').set(origin).set('x-test-ip', HOME_V4).send({ code: 'ABC234' }).expect(404);
+    const forged = await request(app).get('/api/play/access').set('x-test-ip', HOME_V4).set('Cookie', `cb_play_pass=${Date.now() + 999999}.anything`).expect(200);
     expect(forged.body.allowed).toBe(false);
+    await request(app).get('/api/play/launch/harness').set('x-test-ip', HOME_V4).expect(403);
   });
 
   it('lets an admin trust the current network permanently and remove it again', async () => {

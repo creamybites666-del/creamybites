@@ -18,10 +18,7 @@ interface PlayNetwork {
 
 interface PlayAdmin {
   cafeOnly: boolean;
-  wifiEnabled: boolean;
-  qrEnabled: boolean;
   wifiName: string;
-  passMinutes: number;
   networkTtlMinutes: number;
   networks: PlayNetwork[];
   counter: { linked: boolean; linkedAt: string | null; lastSeenAt: string | null };
@@ -38,14 +35,12 @@ export default function AdminCafePlay() {
   const counter = useAction();
   const [counterUrl, setCounterUrl] = useState<string | null>(null);
   const [wifiName, setWifiName] = useState('');
-  const [passHours, setPassHours] = useState('3');
   const [ttl, setTtl] = useState('60');
 
   useEffect(() => {
     if (!data) return;
     setPlay(data.play);
     setWifiName(data.play.wifiName);
-    setPassHours(String(Math.round((data.play.passMinutes / 60) * 100) / 100));
     setTtl(String(data.play.networkTtlMinutes));
   }, [data]);
 
@@ -83,25 +78,13 @@ export default function AdminCafePlay() {
       <section className="card flex flex-col gap-3 p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-sans text-[17px] font-bold">Who can play</h2>
-          <StatusPill tone={play.cafeOnly ? 'pink' : 'grey'}>{play.cafeOnly ? 'Café only' : 'Open everywhere'}</StatusPill>
+          <StatusPill tone={play.cafeOnly ? 'pink' : 'grey'}>{play.cafeOnly ? 'Café Wi-Fi only' : 'Open everywhere'}</StatusPill>
         </div>
         <Toggle
           checked={play.cafeOnly}
-          onChange={(v) => void update({ cafeOnly: v }, v ? 'Games now play only at the café.' : 'Games can be played anywhere again.')}
-          label="Only allow play inside the café"
-          description="Visitors elsewhere can still browse the menu and leaderboards, but games ask them to join the café Wi-Fi."
-        />
-        <Toggle
-          checked={play.wifiEnabled}
-          onChange={(v) => void update({ wifiEnabled: v }, v ? 'Café Wi-Fi unlocks games.' : 'Café Wi-Fi no longer unlocks games by itself.')}
-          label="Café Wi-Fi unlocks games"
-          description="Phones on the café Wi-Fi can play. The Wi-Fi beacon below keeps the café network registered."
-        />
-        <Toggle
-          checked={play.qrEnabled}
-          onChange={(v) => void update({ qrEnabled: v }, v ? 'Counter QR codes unlock games.' : 'Counter QR codes switched off.')}
-          label="Backup: counter QR / code unlocks games"
-          description="Optional. Adds a rotating QR to the beacon screen so customers on mobile data can get a time-limited Play Pass."
+          onChange={(v) => void update({ cafeOnly: v }, v ? 'Games now play only on the café Wi-Fi.' : 'Games can be played anywhere again.')}
+          label="Only allow play on the café Wi-Fi"
+          description="Phones on the café Wi-Fi can play. Everyone else can still browse the menu and leaderboards, but games ask them to join the Wi-Fi."
         />
         <Notice tone="error">{save.error}</Notice>
         <Notice tone="success">{save.success}</Notice>
@@ -159,7 +142,7 @@ export default function AdminCafePlay() {
       <section className="card flex flex-col gap-3.5 p-4 sm:p-5">
         <h2 className="font-sans text-[17px] font-bold">Details</h2>
         <form
-          className="grid gap-3.5 sm:grid-cols-3"
+          className="grid gap-3.5 sm:grid-cols-2"
           onSubmit={(e) => {
             e.preventDefault();
             void settings
@@ -167,7 +150,6 @@ export default function AdminCafePlay() {
                 () =>
                   api.put<{ play: PlayAdmin }>('/api/admin/play', {
                     wifiName: wifiName.trim(),
-                    passMinutes: Math.round(Number(passHours) * 60),
                     networkTtlMinutes: Math.round(Number(ttl)),
                   }),
                 'Saved.',
@@ -178,13 +160,10 @@ export default function AdminCafePlay() {
           <Field label="Wi-Fi name shown to customers" hint="Optional — e.g. CREAMY BITES.">
             {(a) => <input {...a} className="field" maxLength={40} value={wifiName} onChange={(e) => setWifiName(e.target.value)} />}
           </Field>
-          <Field label="Play Pass length (hours)" hint={play.qrEnabled ? 'How long a QR unlock lasts. 0.25–24.' : 'Only used when the QR backup is on.'}>
-            {(a) => <input {...a} className="field" type="number" min={0.25} max={24} step={0.25} inputMode="decimal" value={passHours} onChange={(e) => setPassHours(e.target.value)} />}
-          </Field>
           <Field label="Network memory (minutes)" hint="How long the café Wi-Fi stays trusted if the beacon stops checking in (e.g. the PC is switched off).">
             {(a) => <input {...a} className="field" type="number" min={5} max={1440} step={5} inputMode="numeric" value={ttl} onChange={(e) => setTtl(e.target.value)} />}
           </Field>
-          <div className="flex flex-col gap-2 sm:col-span-3">
+          <div className="flex flex-col gap-2 sm:col-span-2">
             <Notice tone="error">{settings.error}</Notice>
             <Notice tone="success">{settings.success}</Notice>
             <button type="submit" className="btn btn-primary sm:self-start" disabled={settings.busy}>

@@ -184,10 +184,7 @@ export interface ScoreResult {
 export interface PlayAccessData {
   cafeOnly: boolean;
   allowed: boolean;
-  via: 'open' | 'wifi' | 'pass' | null;
-  passExpiresAt: number | null;
-  wifiEnabled: boolean;
-  qrEnabled: boolean;
+  via: 'open' | 'wifi' | null;
   wifiName: string;
 }
 

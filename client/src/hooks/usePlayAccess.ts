@@ -13,7 +13,7 @@ export function setCachedPlayAccess(value: PlayAccessData | null) {
   cached = value;
 }
 
-/** Whether this visitor may play right now (café Wi-Fi / Play Pass / café-only off). */
+/** Whether this visitor may play right now (on the café Wi-Fi, or café-only is off). */
 export function usePlayAccess() {
   const result = useApi<PlayAccessData>('/api/play/access', { staleMs: 20_000 });
   useEffect(() => {

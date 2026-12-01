@@ -42,7 +42,7 @@ export default function PlayPage() {
   }, [launch.data]);
 
   if (locked) {
-    return <CafeLockedScreen access={(launchError?.details as PlayAccessData | undefined) ?? null} onUnlocked={launch.reload} />;
+    return <CafeLockedScreen access={(launchError?.details as PlayAccessData | undefined) ?? null} onRetry={launch.reload} />;
   }
 
   if (error) {

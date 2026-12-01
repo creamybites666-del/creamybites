@@ -1,22 +1,16 @@
 import net from 'node:net';
-import type { Request, Response } from 'express';
+import type { Request } from 'express';
 import { env } from '../config/env.js';
 import { PlayAccess } from '../models/PlayAccess.js';
-import { hmac, safeEqual } from './crypto.js';
 
 /**
- * Café-only play.
+ * Café-only play (Wi-Fi).
  *
- * A visitor may play when café-only mode is off, OR they are on the café network (detected by the
- * counter-screen beacon or a network an admin trusted), OR they hold a Play Pass from scanning the
- * rotating QR code shown on the counter screen. Browsing the site is never restricted.
+ * A visitor may play when café-only mode is off, OR they are on the café Wi-Fi — recognised by its
+ * public internet address, which the Wi-Fi beacon page reports (or an admin trusted). Browsing the
+ * site is never restricted.
  */
 
-export const PASS_COOKIE = 'cb_play_pass';
-const CODE_WINDOW_MS = 60_000;
-/** Codes from the current and two previous minutes are accepted (scan + slow connection). */
-const CODE_GRACE_WINDOWS = 2;
-const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no 0/O, 1/I/L
 const MAX_NETWORKS = 12;
 
 // ---------------------------------------------------------------------------
@@ -28,10 +22,7 @@ const SETTINGS_CACHE_MS = 5_000;
 
 export interface PlaySettings {
   cafeOnly: boolean;
-  wifiEnabled: boolean;
-  qrEnabled: boolean;
   wifiName?: string | null;
-  passMinutes: number;
   networkTtlMinutes: number;
   networks: { _id?: unknown; value: string; family: 'ipv4' | 'ipv6'; source: 'beacon' | 'manual'; label?: string | null; lastSeenAt: Date }[];
   counterKeyCreatedAt?: Date | null;
@@ -93,13 +84,13 @@ function expandIPv6(ip: string): string[] {
   return [...h, ...Array(Math.max(missing, 0)).fill('0'), ...t].map((x) => x.toLowerCase().replace(/^0+(?=.)/, ''));
 }
 
-/** IPv4 → the address; IPv6 → its /64 prefix (one household / café connection). */
 /** IPv4 written in IPv6 form (::ffff:1.2.3.4) is the IPv4 address — never a shared IPv6 /64. */
 function unmapIPv4(ip: string) {
   const m = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i.exec(ip.trim());
   return m ? m[1] : ip.trim();
 }
 
+/** IPv4 → the address; IPv6 → its /64 prefix (one household / café connection). */
 export function networkKey(raw: string): { value: string; family: 'ipv4' | 'ipv6' } | null {
   const ip = unmapIPv4(raw);
   if (net.isIPv4(ip)) return { value: ip, family: 'ipv4' };
@@ -114,7 +105,7 @@ export function isLoopbackOrPrivate(raw: string) {
 }
 
 export function onCafeNetwork(ip: string | null, settings: PlaySettings, now = Date.now()) {
-  if (!ip || !settings.wifiEnabled) return false;
+  if (!ip) return false;
   const key = networkKey(ip);
   if (!key) return false;
   const ttl = settings.networkTtlMinutes * 60_000;
@@ -150,71 +141,20 @@ export async function rememberNetwork(ip: string, source: 'beacon' | 'manual', l
 }
 
 // ---------------------------------------------------------------------------
-// Rotating counter codes (TOTP-style, derived from SESSION_SECRET)
-// ---------------------------------------------------------------------------
-
-function codeFor(window: number) {
-  const digest = Buffer.from(hmac(`counter-code:${window}`), 'base64url');
-  let out = '';
-  for (let i = 0; i < 6; i++) out += CODE_ALPHABET[digest[i]! % CODE_ALPHABET.length];
-  return out;
-}
-
-export function currentCode(now = Date.now()) {
-  const window = Math.floor(now / CODE_WINDOW_MS);
-  return { code: codeFor(window), expiresAt: (window + 1) * CODE_WINDOW_MS };
-}
-
-export function verifyCode(input: string, now = Date.now()) {
-  const code = input.toUpperCase().replace(/[^A-Z0-9]/g, '');
-  if (code.length !== 6) return false;
-  const window = Math.floor(now / CODE_WINDOW_MS);
-  for (let i = 0; i <= CODE_GRACE_WINDOWS; i++) {
-    if (safeEqual(codeFor(window - i), code)) return true;
-  }
-  return false;
-}
-
-// ---------------------------------------------------------------------------
-// Play Pass cookie
-// ---------------------------------------------------------------------------
-
-export function issuePass(res: Response, minutes: number) {
-  const expiresAt = Date.now() + minutes * 60_000;
-  const value = `${expiresAt}.${hmac(`play-pass:${expiresAt}`)}`;
-  res.cookie(PASS_COOKIE, value, { httpOnly: true, secure: env().cookieSecure, sameSite: 'lax', path: '/', maxAge: minutes * 60_000 });
-  return expiresAt;
-}
-
-export function readPass(req: Request): number | null {
-  const raw = req.cookies?.[PASS_COOKIE];
-  if (typeof raw !== 'string') return null;
-  const [exp, sig] = raw.split('.');
-  const expiresAt = Number(exp);
-  if (!sig || !Number.isFinite(expiresAt) || expiresAt < Date.now()) return null;
-  return safeEqual(hmac(`play-pass:${expiresAt}`), sig) ? expiresAt : null;
-}
-
-// ---------------------------------------------------------------------------
 // Decision
 // ---------------------------------------------------------------------------
 
 export interface AccessResult {
   cafeOnly: boolean;
   allowed: boolean;
-  via: 'open' | 'wifi' | 'pass' | null;
-  passExpiresAt: number | null;
-  wifiEnabled: boolean;
-  qrEnabled: boolean;
+  via: 'open' | 'wifi' | null;
   wifiName: string;
 }
 
 export async function checkAccess(req: Request): Promise<AccessResult> {
   const s = await getPlaySettings();
-  const base = { cafeOnly: s.cafeOnly, wifiEnabled: s.wifiEnabled, qrEnabled: s.qrEnabled, wifiName: s.wifiName ?? '' };
-  if (!s.cafeOnly) return { ...base, allowed: true, via: 'open', passExpiresAt: null };
-  const pass = s.qrEnabled ? readPass(req) : null;
-  if (pass) return { ...base, allowed: true, via: 'pass', passExpiresAt: pass };
-  if (onCafeNetwork(clientIp(req), s)) return { ...base, allowed: true, via: 'wifi', passExpiresAt: null };
-  return { ...base, allowed: false, via: null, passExpiresAt: null };
+  const base = { cafeOnly: s.cafeOnly, wifiName: s.wifiName ?? '' };
+  if (!s.cafeOnly) return { ...base, allowed: true, via: 'open' };
+  if (onCafeNetwork(clientIp(req), s)) return { ...base, allowed: true, via: 'wifi' };
+  return { ...base, allowed: false, via: null };
 }

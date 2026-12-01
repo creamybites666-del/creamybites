@@ -14,13 +14,8 @@ const SHOWCASE_MS = 6_000;
 const clockFmt = new Intl.DateTimeFormat('en-IN', { hour: 'numeric', minute: '2-digit' });
 
 interface Beat {
-  code: string;
-  codeExpiresAt: number;
   cafeOnly: boolean;
-  wifiEnabled: boolean;
-  qrEnabled: boolean;
   wifiName: string;
-  passMinutes: number;
   network: { value: string; family: string } | null;
 }
 
@@ -132,8 +127,8 @@ function GameShowcase({ games }: { games: GameSummary[] }) {
 /**
  * Wi-Fi beacon / counter display for a device on the café Wi-Fi (shop PC, tablet or old phone).
  * Every 30 s it tells the server "this is the café network" (so changing broadband addresses are
- * followed automatically) and invites customers to join the Wi-Fi. When counter codes are switched
- * on it also shows the rotating Play Pass QR.
+ * followed automatically) and invites customers to join the Wi-Fi. Its QR is only a shortcut to
+ * the games page — being on the café Wi-Fi is what unlocks play.
  */
 export default function CounterPage() {
   useDocumentTitle('Play at Creamy Bites');
@@ -170,13 +165,6 @@ export default function CounterPage() {
     return () => window.clearInterval(t);
   }, [heartbeat]);
 
-  // With the QR backup on, refresh right after the code rotates.
-  useEffect(() => {
-    if (!beat?.qrEnabled) return;
-    const wait = Math.max(500, beat.codeExpiresAt - Date.now() + 400);
-    const t = window.setTimeout(heartbeat, wait);
-    return () => window.clearTimeout(t);
-  }, [beat, heartbeat]);
   useEffect(() => {
     const t = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(t);
@@ -216,11 +204,6 @@ export default function CounterPage() {
   }
 
   const host = window.location.host;
-  const wifi = beat?.wifiEnabled !== false;
-  const qr = !!beat?.qrEnabled;
-  const secondsLeft = beat ? Math.max(0, Math.ceil((beat.codeExpiresAt - now) / 1000)) : 0;
-  const qrUrl = qr && beat ? `${window.location.origin}/pass?c=${beat.code}` : `${window.location.origin}/games`;
-  const qrTitle = !wifi ? 'Scan to unlock the games' : qr ? 'On mobile data? Scan to unlock' : 'Scan to open the games';
 
   return (
     <div className="relative min-h-svh overflow-hidden bg-[#1c0d15] text-white">
@@ -260,23 +243,12 @@ export default function CounterPage() {
               <Sparkles size={15} aria-hidden="true" /> Free games while you're with us
             </p>
             <h1 className="font-display text-[clamp(2.75rem,6.4vw,5.75rem)] leading-[0.96] font-semibold tracking-tight">
-              {wifi ? (
-                <>
-                  Join our Wi-Fi
-                  <br />
-                  <span className="beacon-gold-text italic">&amp; play.</span>
-                </>
-              ) : (
-                <>
-                  Play at
-                  <br />
-                  <span className="beacon-gold-text italic">Creamy Bites.</span>
-                </>
-              )}
+              Join our Wi-Fi
+              <br />
+              <span className="beacon-gold-text italic">&amp; play.</span>
             </h1>
 
-            {wifi && (
-              <div className="w-full max-w-xl overflow-hidden rounded-[28px] border border-white/15 bg-white/[0.07] shadow-[0_40px_80px_-40px_rgb(0_0_0/0.9),inset_0_1px_0_rgb(255_255_255/0.12)] backdrop-blur-xl">
+            <div className="w-full max-w-xl overflow-hidden rounded-[28px] border border-white/15 bg-white/[0.07] shadow-[0_40px_80px_-40px_rgb(0_0_0/0.9),inset_0_1px_0_rgb(255_255_255/0.12)] backdrop-blur-xl">
                 <div className="flex items-center gap-4 p-4 sm:gap-5 sm:p-6">
                   <WifiBeacon className="h-16 w-16 sm:h-24 sm:w-24" />
                   <div className="min-w-0 text-left">
@@ -293,11 +265,10 @@ export default function CounterPage() {
                   </span>
                 </div>
               </div>
-            )}
 
             <ol className="grid w-full max-w-xl grid-cols-3 gap-2.5 sm:gap-3">
               {[
-                { icon: Wifi, title: wifi ? 'Connect' : 'Scan', text: wifi ? 'to our Wi-Fi' : 'the code here' },
+                { icon: Wifi, title: 'Connect', text: 'to our Wi-Fi' },
                 { icon: Globe, title: 'Open', text: 'our games page' },
                 { icon: Gamepad2, title: 'Play', text: 'free, on your phone' },
               ].map((s, i) => (
@@ -323,23 +294,11 @@ export default function CounterPage() {
                 'lg:absolute lg:-bottom-2 lg:-left-10 lg:mt-0',
               )}
             >
-              <QrSvg text={qrUrl} className={cx('flex-none rounded-xl', !wifi ? 'h-40 w-40 sm:h-48 sm:w-48' : 'h-28 w-28 sm:h-32 sm:w-32')} />
+              <QrSvg text={`${window.location.origin}/games`} className="h-28 w-28 flex-none rounded-xl sm:h-32 sm:w-32" />
               <div className="min-w-0 text-left">
-                <p className="text-[11px] font-bold tracking-[0.2em] text-[#c2356a] uppercase">{qr ? 'Play Pass' : 'Shortcut'}</p>
-                <p className="max-w-[13rem] font-display text-lg leading-tight font-semibold sm:text-xl">{qrTitle}</p>
-                {qr && beat ? (
-                  <>
-                    <p className="mt-1 font-mono text-2xl font-bold tracking-[0.22em]" aria-live="polite" data-testid="counter-code">
-                      {beat.code}
-                    </p>
-                    <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-[#f6e3ea]" aria-hidden="true">
-                      <div className="h-full rounded-full bg-gradient-to-r from-[#e75480] to-[#c9a45c] transition-[width] duration-1000 ease-linear" style={{ width: `${(secondsLeft / 60) * 100}%` }} />
-                    </div>
-                    <p className="mt-1 text-[12px] text-[#7a5563]">New code in {secondsLeft}s</p>
-                  </>
-                ) : (
-                  <p className="mt-1 text-[13px] text-[#7a5563]">Opens the games on your phone</p>
-                )}
+                <p className="text-[11px] font-bold tracking-[0.2em] text-[#c2356a] uppercase">On our Wi-Fi?</p>
+                <p className="max-w-[13rem] font-display text-lg leading-tight font-semibold sm:text-xl">Scan to open the games</p>
+                <p className="mt-1 text-[13px] text-[#7a5563]">Works once you're connected</p>
               </div>
             </div>
           </section>

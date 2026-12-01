@@ -73,11 +73,11 @@ creamybites.example, games.creamybites.example {
 
 ## Café-only play (Wi-Fi)
 
-Admin → **Café play** decides whether games can be played anywhere (the default) or only inside the
-café. Menu, leaderboards and challenges stay open to everyone either way.
+Admin → **Café play** decides whether games can be played anywhere (the default) or only on the
+café Wi-Fi. Menu, leaderboards and challenges stay open to everyone either way.
 
-When **Only allow play inside the café** is on, phones on the **café Wi-Fi** can play; everyone
-else sees “Join our Wi-Fi to play”.
+When **Only allow play on the café Wi-Fi** is on, phones on the café Wi-Fi can play; everyone else
+(including mobile data) sees “Join the café Wi-Fi” with a *try again* button.
 
 How the café Wi-Fi is recognised: one device stays on the café Wi-Fi with the **Wi-Fi beacon**
 page (`/counter`) open — the shop PC, a tablet or an old phone. Every 30 seconds it checks in, and
@@ -90,16 +90,12 @@ Set-up:
 
 1. Admin → Café play → **Create beacon link**. The link is shown once; open it on the café device
    *while it's on the café Wi-Fi* (the secret moves from the address bar into the device's
-   storage). Leave the tab open — it doubles as a “Join our Wi-Fi to play” display and keeps the
-   screen awake where the browser supports it.
-2. Enter the Wi-Fi name customers see (e.g. `CREAMY BITES`), then switch on **Only allow play
-   inside the café**.
+   storage). Leave the tab open — it doubles as a “Join our Wi-Fi & play” display, with a QR that
+   simply opens the games page, and keeps the screen awake where the browser supports it.
+2. Enter the Wi-Fi name customers see (e.g. `CREAMY BITES`), then switch on **Only allow play on
+   the café Wi-Fi**.
 3. From a phone on the café Wi-Fi, open Café play and check “Your connection right now” says
    *recognised as the café*.
-
-Optional backup: **counter QR / code** (off by default) adds a QR that changes every minute to the
-beacon screen. Scanning it gives that phone a **Play Pass** cookie for the configured hours — for
-customers on mobile data or whose phone uses a VPN / iCloud Private Relay.
 
 Notes:
 

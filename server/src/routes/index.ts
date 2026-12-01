@@ -47,7 +47,6 @@ export function apiRouter() {
 
   // ---------------- Café-only play ----------------
   pubR.get('/play/access', play.getAccess);
-  pubR.post('/play/pass', loginLimiter, play.redeemPass);
   pubR.get('/play/launch/:slug', play.launch);
   pubR.post('/counter/heartbeat', play.counterHeartbeat);
 
