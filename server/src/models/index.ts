@@ -7,3 +7,4 @@ export * from './Score.js';
 export * from './Challenge.js';
 export * from './Admin.js';
 export * from './Bakery.js';
+export * from './PlayAccess.js';

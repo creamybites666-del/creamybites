@@ -23,7 +23,7 @@ export function createApp(options: { mountGamesHost?: boolean } = {}) {
     // isolated by an opaque-origin sandbox (iframe sandbox + CSP sandbox header) instead of a
     // separate origin. Mounted before Helmet so the game's own security headers apply.
     const games = createGamesApp();
-    app.use((req, res, next) => (/^\/(g|p)\//.test(req.path) ? games(req, res, next) : next()));
+    app.use((req, res, next) => (/^\/(g|p|s)\//.test(req.path) ? games(req, res, next) : next()));
   } else if (options.mountGamesHost) {
     // When the game origin shares this server (production, single process), dispatch by Host.
     const games = createGamesApp();

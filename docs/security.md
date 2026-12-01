@@ -57,6 +57,22 @@ Google Maps), `frame-ancestors 'none'`, CORP same-site, Permissions-Policy, rate
 guest creation, score submission and login, JSON body limit 100 KB, `x-powered-by` disabled,
 `TRUST_PROXY` for correct client IPs.
 
+## Café-only play (`server/src/services/playAccess.ts`)
+
+* Enforced on the server: `/api/play/launch/:slug` and `/api/sessions` return `403 cafe_only`, game
+  detail responses carry no launch URL, and open game-file links (`/g/…`) are refused. Players get
+  HMAC-signed, expiring `/s/` links instead.
+* Counter key: a random secret stored only as a hash; creating a new link revokes the old one.
+  Heartbeats from private/loopback addresses are ignored in production.
+* Play Pass: an HMAC-signed cookie (`HttpOnly`, `SameSite=Lax`) holding only its expiry. Codes are
+  derived from the session secret and the current minute (two minutes of grace), and redeeming is
+  rate-limited.
+* The café is recognised by public IP, so it is a deterrent, not strong proof of location: someone
+  can photograph the QR and use it from outside for up to a minute, and a Play Pass lasts as long as
+  configured. Keep the pass short if that matters.
+* The visitor IP comes from `CLIENT_IP_HEADER` (default `cf-connecting-ip` on Render) or the
+  trusted proxy chain. Never point it at a header clients can set themselves.
+
 ## Data minimisation
 
 No email, phone, password, payment or location data is collected from players. Internal ids are not

@@ -57,3 +57,13 @@ export function verifyPreview(gameId: string, versionId: string, expiresAt: numb
   if (!Number.isFinite(expiresAt) || expiresAt < Date.now()) return false;
   return safeEqual(signPreview(gameId, versionId, expiresAt), sig);
 }
+
+/** Signed, expiring game launch path segment (café-only mode). */
+export function signLaunch(gameId: string, versionId: string, expiresAt: number): string {
+  return hmac(`launch:${gameId}:${versionId}:${expiresAt}`);
+}
+
+export function verifyLaunch(gameId: string, versionId: string, expiresAt: number, sig: string): boolean {
+  if (!Number.isFinite(expiresAt) || expiresAt < Date.now()) return false;
+  return safeEqual(signLaunch(gameId, versionId, expiresAt), sig);
+}

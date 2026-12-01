@@ -247,3 +247,31 @@ test('full screen prompt fits a phone screen', async ({ page }) => {
   await expectNoHorizontalOverflow(page);
   await page.screenshot({ path: 'test-results/screens/flows/fullscreen-offer-390.png' });
 });
+
+test.describe('desktop hero slides', () => {
+  test('desktop shows game slides with working controls; phones keep the cupcake hero', async ({ browser }) => {
+    const desk = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const page = await desk.newPage();
+    await page.goto('/');
+    await waitForContent(page);
+    const stage = page.getByRole('region', { name: 'Featured games' });
+    await expect(stage).toBeVisible();
+    const firstSlide = stage.getByRole('group', { name: /^1 of / });
+    await expect(firstSlide).toHaveAttribute('aria-hidden', 'false');
+    await stage.getByRole('button', { name: 'Next game' }).click();
+    await expect(stage.getByRole('group', { name: /^2 of / })).toHaveAttribute('aria-hidden', 'false');
+    await stage.getByRole('button', { name: 'Pause slideshow' }).click();
+    await expect(stage.getByRole('button', { name: 'Resume slideshow' })).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+    await page.screenshot({ path: 'test-results/screens/flows/hero-slides-1280.png' });
+    await desk.close();
+
+    const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    const mobile = await phone.newPage();
+    await mobile.goto('/');
+    await waitForContent(mobile);
+    await expect(mobile.getByRole('button', { name: 'Pause slideshow' })).toHaveCount(0);
+    await expect(mobile.getByRole('heading', { level: 1, name: /Welcome to/ })).toBeVisible();
+    await phone.close();
+  });
+});

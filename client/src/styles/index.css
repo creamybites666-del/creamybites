@@ -1372,3 +1372,58 @@ dialog.cb-modal::backdrop {
     scroll-behavior: auto !important;
   }
 }
+
+/* Desktop premium hero slides */
+@keyframes cb-hero-kenburns {
+  from { transform: scale(1); }
+  to { transform: scale(1.08); }
+}
+@keyframes cb-hero-progress {
+  from { width: 0%; }
+  to { width: 100%; }
+}
+@keyframes cb-hero-ambient {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.hero-slides-kenburns {
+  animation: cb-hero-kenburns 9s ease-out both;
+  transform-origin: 60% 40%;
+}
+.hero-slides-progress {
+  width: 0%;
+  animation-name: cb-hero-progress;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+.hero-slides-ambient {
+  animation: cb-hero-ambient 1.2s ease-out both;
+}
+
+/* Wi-Fi beacon (counter display) */
+@keyframes cb-beacon-wave {
+  0%, 100% { opacity: 0.22; }
+  35%, 65% { opacity: 1; }
+}
+@keyframes cb-beacon-ring {
+  from { transform: scale(0.55); opacity: 0.6; }
+  to { transform: scale(1.9); opacity: 0; }
+}
+@keyframes cb-beacon-aurora {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(6%, -5%, 0) scale(1.15); }
+}
+@keyframes cb-beacon-shine {
+  to { background-position: -200% 0; }
+}
+.beacon-wave { animation: cb-beacon-wave 2.4s ease-in-out infinite; }
+.beacon-ring { animation: cb-beacon-ring 3.6s cubic-bezier(0.2, 0.6, 0.3, 1) infinite; }
+.beacon-aurora { animation: cb-beacon-aurora 18s ease-in-out infinite; will-change: transform; }
+.beacon-gold-text {
+  background: linear-gradient(100deg, #f3dca4 0%, #c9a45c 40%, #fff1cc 55%, #c9a45c 70%, #f3dca4 100%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: cb-beacon-shine 7s linear infinite;
+}

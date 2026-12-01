@@ -46,6 +46,11 @@ const EnvSchema = z.object({
   /** Absolute or relative path to the built client (client/dist). Served in production when present. */
   CLIENT_DIST_PATH: z.string().optional(),
   TRUST_PROXY: z.string().optional().default(''),
+  /**
+   * Header that carries the visitor's real IP, set by the edge proxy (used for café Wi-Fi
+   * detection). Defaults to cf-connecting-ip on Render (Cloudflare edge); otherwise req.ip.
+   */
+  CLIENT_IP_HEADER: z.string().optional(),
   COOKIE_SECURE: bool.optional(),
   BLOCKED_NICKNAME_WORDS: z.string().optional().default(''),
 });
@@ -57,6 +62,7 @@ export type Env = Omit<z.infer<typeof EnvSchema>, 'APP_ORIGIN' | 'API_ORIGIN' | 
   GAME_STORAGE_PROVIDER: 'local' | 'gridfs';
   /** origin = games on their own origin; sandbox = same domain, opaque-origin sandbox. */
   gameIsolation: 'origin' | 'sandbox';
+  clientIpHeader: string;
   cookieSecure: boolean;
   gamesHost: string;
   blockedWords: string[];
@@ -127,6 +133,7 @@ export function loadEnv(rawSource: NodeJS.ProcessEnv = process.env): Env {
     GAMES_PUBLIC_ORIGIN: gamesOrigin,
     GAME_STORAGE_PROVIDER: storage,
     gameIsolation,
+    clientIpHeader: (e.CLIENT_IP_HEADER ?? (onRender ? 'cf-connecting-ip' : '')).toLowerCase(),
     GAME_STORAGE_PATH: resolve(e.GAME_STORAGE_PATH),
     MEDIA_STORAGE_PATH: resolve(e.MEDIA_STORAGE_PATH),
     UPLOAD_STAGING_PATH: resolve(e.UPLOAD_STAGING_PATH),

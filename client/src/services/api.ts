@@ -4,6 +4,7 @@ export class ApiError extends Error {
     public code: string,
     message: string,
     public issues?: { path: string; message: string }[],
+    public details?: unknown,
   ) {
     super(message);
   }
@@ -28,8 +29,8 @@ async function request<T>(method: string, url: string, body?: Body, init: Reques
   const text = await res.text();
   const data = text ? safeJson(text) : null;
   if (!res.ok) {
-    const d = (data ?? {}) as { error?: string; message?: string; issues?: { path: string; message: string }[] };
-    throw new ApiError(res.status, d.error ?? 'error', d.message ?? 'Something went wrong. Please try again.', d.issues);
+    const d = (data ?? {}) as { error?: string; message?: string; issues?: { path: string; message: string }[]; details?: unknown };
+    throw new ApiError(res.status, d.error ?? 'error', d.message ?? 'Something went wrong. Please try again.', d.issues, d.details);
   }
   return data as T;
 }

@@ -12,8 +12,8 @@ let template: { file: string; html: string; mtime: number } | null = null;
 let featuredCache: { at: number; tag: string } | null = null;
 const CACHE_MS = 60_000;
 
-// Must match the `sizes` used by MobileFeaturedGame on the client so the browser picks the same file.
-const FEATURED_SIZES = '(min-width: 1024px) 260px, (min-width: 640px) 240px, 42vw';
+// Must match the client: desktop HeroSlides first slide (>= 1024px) and MobileFeaturedGame below that.
+const FEATURED_SIZES = '(min-width: 1280px) 640px, (min-width: 1024px) 52vw, (min-width: 640px) 240px, 42vw';
 
 function readTemplate(dist: string) {
   const file = path.join(dist, 'index.html');

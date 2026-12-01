@@ -15,7 +15,9 @@ import { useGameBridge } from '../games/useGameBridge';
 import { celebrate as burst } from '../games/celebrate';
 import { canFullscreen, enterGameFullscreen, exitGameFullscreen, fullscreenPending, holdFullscreenForPlayer, isFullscreen as docIsFullscreen } from '../games/fullscreen';
 import { ApiError, api, errorMessage } from '../services/api';
-import type { GameDetails, ScoreResult, SessionStart } from '../services/types';
+import type { GameDetails, LaunchData, PlayAccessData, ScoreResult, SessionStart } from '../services/types';
+import { CafeLockedScreen } from '../components/CafeLock';
+import { setCachedPlayAccess } from '../hooks/usePlayAccess';
 import { cx, formatScore } from '../utils/format';
 
 interface GameResponse {
@@ -30,7 +32,18 @@ const LOAD_TIMEOUT_MS = 25_000;
 export default function PlayPage() {
   const { slug = '' } = useParams();
   const { data, error } = useApi<GameResponse>(`/api/games/${encodeURIComponent(slug)}`);
+  // Signed launch link (café-only mode) or the open link — refused when play is locked here.
+  const launch = useApi<LaunchData>(`/api/play/launch/${encodeURIComponent(slug)}`, { staleMs: 0 });
   useDocumentTitle(data ? `Playing ${data.game.name}` : 'Play');
+  const launchError = launch.error instanceof ApiError ? launch.error : null;
+  const locked = launchError?.status === 403 && launchError.code === 'cafe_only';
+  useEffect(() => {
+    if (launch.data) setCachedPlayAccess(launch.data.access);
+  }, [launch.data]);
+
+  if (locked) {
+    return <CafeLockedScreen access={(launchError?.details as PlayAccessData | undefined) ?? null} onUnlocked={launch.reload} />;
+  }
 
   if (error) {
     const notFound = error instanceof ApiError && error.status === 404;
@@ -49,14 +62,14 @@ export default function PlayPage() {
       </div>
     );
   }
-  if (!data) {
+  if (!data || (!launch.data && !launch.error)) {
     return (
       <div className="game-shell relative bg-cream">
         <GameLoadingScreen name="your game" />
       </div>
     );
   }
-  if (!data.game.launchUrl) {
+  if (!launch.data?.url) {
     return (
       <div className="game-shell flex items-center justify-center bg-cream p-4">
         <EmptyState icon="🧁" title="This game isn't available right now" action={<Link to="/games" className="btn btn-primary btn-lg">Back to Games</Link>} />
@@ -65,15 +78,15 @@ export default function PlayPage() {
   }
   // Games with levels have one best per level; it is shown once the game reports which level was played.
   const initialBest = data.game.scoreVariants.length ? null : (data.personalBest?.score ?? null);
-  return <GamePlayer key={data.game.slug} game={data.game} initialBest={initialBest} />;
+  return <GamePlayer key={data.game.slug} game={data.game} launchUrl={launch.data.url} initialBest={initialBest} />;
 }
 
-function GamePlayer({ game, initialBest }: { game: GameDetails; initialBest: number | null }) {
+function GamePlayer({ game, launchUrl, initialBest }: { game: GameDetails; launchUrl: string; initialBest: number | null }) {
   const { player, loading: playerLoading } = usePlayer();
   const shellRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
-  const gamesOrigin = useMemo(() => originOf(game.launchUrl!), [game.launchUrl]);
-  const opaqueOrigin = useMemo(() => isSameOriginGame(game.launchUrl!), [game.launchUrl]);
+  const gamesOrigin = useMemo(() => originOf(launchUrl), [launchUrl]);
+  const opaqueOrigin = useMemo(() => isSameOriginGame(launchUrl), [launchUrl]);
 
   const [session, setSession] = useState<{ id: string | null; nonce: string } | null>(null);
   const [frameKey, setFrameKey] = useState(0);
@@ -340,10 +353,10 @@ function GamePlayer({ game, initialBest }: { game: GameDetails; initialBest: num
               <iframe
                 key={frameKey}
                 ref={iframeRef}
-                src={game.launchUrl!}
+                src={launchUrl}
                 title={`${game.name} game`}
                 className="absolute inset-0 h-full w-full border-0"
-                sandbox={gameSandbox(game.launchUrl!)}
+                sandbox={gameSandbox(launchUrl)}
                 allow="autoplay"
                 referrerPolicy="no-referrer"
                 onLoad={() => {

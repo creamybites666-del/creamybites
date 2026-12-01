@@ -71,6 +71,46 @@ creamybites.example, games.creamybites.example {
   storage path, add both custom domains.
 * Run a single instance unless you move uploads to object storage and rate limits to a shared store.
 
+## Café-only play (Wi-Fi)
+
+Admin → **Café play** decides whether games can be played anywhere (the default) or only inside the
+café. Menu, leaderboards and challenges stay open to everyone either way.
+
+When **Only allow play inside the café** is on, phones on the **café Wi-Fi** can play; everyone
+else sees “Join our Wi-Fi to play”.
+
+How the café Wi-Fi is recognised: one device stays on the café Wi-Fi with the **Wi-Fi beacon**
+page (`/counter`) open — the shop PC, a tablet or an old phone. Every 30 seconds it checks in, and
+the server remembers the café's public internet address (IPv4 exactly, IPv6 by its /64 prefix).
+Home broadband addresses change, so the beacon keeps the record fresh; the record expires after the
+*network memory* time if the beacon stops (raise it if the device is switched off at night). Cafés
+with a fixed address can instead tap **Trust the network I'm on now** while on the café Wi-Fi.
+
+Set-up:
+
+1. Admin → Café play → **Create beacon link**. The link is shown once; open it on the café device
+   *while it's on the café Wi-Fi* (the secret moves from the address bar into the device's
+   storage). Leave the tab open — it doubles as a “Join our Wi-Fi to play” display and keeps the
+   screen awake where the browser supports it.
+2. Enter the Wi-Fi name customers see (e.g. `CREAMY BITES`), then switch on **Only allow play
+   inside the café**.
+3. From a phone on the café Wi-Fi, open Café play and check “Your connection right now” says
+   *recognised as the café*.
+
+Optional backup: **counter QR / code** (off by default) adds a QR that changes every minute to the
+beacon screen. Scanning it gives that phone a **Play Pass** cookie for the configured hours — for
+customers on mobile data or whose phone uses a VPN / iCloud Private Relay.
+
+Notes:
+
+* The server needs the visitor's real IP. On Render this comes from `cf-connecting-ip`; behind
+  another proxy set `TRUST_PROXY` (or `CLIENT_IP_HEADER` for a header your proxy always overwrites).
+* Anyone sharing the café's public address can play — that is the café Wi-Fi. Mobile data uses the
+  carrier's addresses, so it never matches. A phone with a VPN or iCloud Private Relay appears to
+  come from elsewhere; the lock screen tells customers to switch those off.
+* While café-only is on, game files are only served through signed links that expire after
+  6 hours; the open `/g/` links return 403.
+
 ## Local development
 
 ```bash

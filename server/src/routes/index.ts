@@ -6,6 +6,7 @@ import * as adminAuth from '../controllers/adminAuthController.js';
 import * as adminGames from '../controllers/adminGamesController.js';
 import * as manage from '../controllers/adminManageController.js';
 import * as content from '../controllers/adminContentController.js';
+import * as play from '../controllers/playController.js';
 import { loadAdmin, loadGuest, requireAdmin, requireGuest } from '../middleware/auth.js';
 import {
   archiveUpload,
@@ -43,6 +44,12 @@ export function apiRouter() {
   pubR.patch('/guest/me', requireGuest, guest.updateMe);
   pubR.delete('/guest/me', requireGuest, guest.deleteMe);
   pubR.get('/guest/me/profile', requireGuest, guest.getProfile);
+
+  // ---------------- Café-only play ----------------
+  pubR.get('/play/access', play.getAccess);
+  pubR.post('/play/pass', loginLimiter, play.redeemPass);
+  pubR.get('/play/launch/:slug', play.launch);
+  pubR.post('/counter/heartbeat', play.counterHeartbeat);
 
   // ---------------- Game sessions ----------------
   pubR.post('/sessions', requireGuest, sessions.startSession);
@@ -93,6 +100,12 @@ export function apiRouter() {
   admin.post('/challenges', manage.createChallenge);
   admin.put('/challenges/:id', manage.updateChallenge);
   admin.delete('/challenges/:id', manage.deleteChallenge);
+
+  admin.get('/play', play.getPlayAdmin);
+  admin.put('/play', play.updatePlay);
+  admin.post('/play/networks/trust-current', play.trustCurrentNetwork);
+  admin.delete('/play/networks/:id', play.removeNetwork);
+  admin.post('/play/counter-key', play.createCounterKey);
 
   admin.get('/analytics', manage.analytics);
   admin.get('/audit', manage.auditLog);

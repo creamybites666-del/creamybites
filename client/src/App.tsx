@@ -16,6 +16,8 @@ const MenuPage = lazy(() => import('./pages/MenuPage'));
 const AboutPage = lazy(() => import('./pages/AboutPage'));
 const VisitPage = lazy(() => import('./pages/VisitPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
+const PassPage = lazy(() => import('./pages/PassPage'));
+const CounterPage = lazy(() => import('./pages/CounterPage'));
 const AdminApp = lazy(() => import('./pages/admin/AdminApp'));
 
 const router = createBrowserRouter([
@@ -33,6 +35,7 @@ const router = createBrowserRouter([
       { path: 'menu', element: <MenuPage /> },
       { path: 'about', element: <AboutPage /> },
       { path: 'visit', element: <VisitPage /> },
+      { path: 'pass', element: <PassPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },
@@ -43,6 +46,16 @@ const router = createBrowserRouter([
     element: (
       <Suspense fallback={<PageLoader label="Getting the game ready…" />}>
         <PlayPage />
+      </Suspense>
+    ),
+  },
+  {
+    // Counter tablet: rotating QR + café network beacon (no site navigation).
+    path: 'counter',
+    errorElement: <RouteError />,
+    element: (
+      <Suspense fallback={<PageLoader />}>
+        <CounterPage />
       </Suspense>
     ),
   },

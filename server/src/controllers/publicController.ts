@@ -7,6 +7,7 @@ import { Game } from '../models/Game.js';
 import { GamePackage } from '../models/GamePackage.js';
 import { GameSession } from '../models/GameSession.js';
 import { periodStart } from '../services/time.js';
+import { getPlaySettings } from '../services/playAccess.js';
 import { AVATARS, GAME_CATEGORIES } from '../models/shared.js';
 import { notFound } from '../middleware/errors.js';
 import { activeChallengeFilter } from '../services/challengeService.js';
@@ -182,7 +183,8 @@ export async function getGame(req: Request, res: Response) {
   const personalBest = personalBests[0] ? { score: personalBests[0].score, achievedAt: personalBests[0].achievedAt } : null;
 
   res.json({
-    game: publicGameDetails(game, { packageId: String(pkg._id), entryFile: pkg.entryFile }),
+    // In café-only mode the open link is withheld; the player asks /api/play/launch for a signed one.
+    game: publicGameDetails(game, (await getPlaySettings()).cafeOnly ? null : { packageId: String(pkg._id), entryFile: pkg.entryFile }),
     related: relatedSorted.map(publicGame),
     personalBest,
     personalBests,

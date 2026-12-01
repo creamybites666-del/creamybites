@@ -180,3 +180,19 @@ export interface ScoreResult {
   personalBest: number;
   weeklyRank: number | null;
 }
+
+export interface PlayAccessData {
+  cafeOnly: boolean;
+  allowed: boolean;
+  via: 'open' | 'wifi' | 'pass' | null;
+  passExpiresAt: number | null;
+  wifiEnabled: boolean;
+  qrEnabled: boolean;
+  wifiName: string;
+}
+
+export interface LaunchData {
+  url: string;
+  expiresAt: number | null;
+  access: PlayAccessData;
+}

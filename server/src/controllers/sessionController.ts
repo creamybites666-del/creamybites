@@ -5,6 +5,8 @@ import { GameSession } from '../models/GameSession.js';
 import { Score } from '../models/Score.js';
 import { HttpError, badRequest, notFound } from '../middleware/errors.js';
 import { recordChallengeEvent } from '../services/challengeService.js';
+import { checkAccess } from '../services/playAccess.js';
+import { CAFE_ONLY_MESSAGE } from './playController.js';
 import { randomToken, safeEqual, sha256 } from '../services/crypto.js';
 import { getPersonalBest, getPersonalBests, getPlayerRank, isBetter } from '../services/leaderboard.js';
 import { checkCasualScore, getServerValidator } from '../services/scoreValidation.js';
@@ -15,6 +17,8 @@ const SESSION_TTL_MS = 6 * 60 * 60 * 1000;
 /** Starts a play session for the current guest. The nonce is returned once and stored hashed. */
 export async function startSession(req: Request, res: Response) {
   const { slug } = SessionStart.parse(req.body);
+  const access = await checkAccess(req);
+  if (!access.allowed) throw new HttpError(403, 'cafe_only', CAFE_ONLY_MESSAGE, access);
   const game = await Game.findOne({ slug: slug.toLowerCase(), published: true, activePackage: { $ne: null } });
   if (!game) throw notFound('Game not found');
   const pkg = await GamePackage.findOne({ _id: game.activePackage, status: 'active' }).lean();

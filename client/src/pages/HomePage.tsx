@@ -16,6 +16,9 @@ import { GameGrid, GameTile, MiniGameCard } from '../mobile/GameCards';
 import { LeaderboardRow } from '../mobile/LeaderboardRow';
 import { PlayerNameForm } from '../mobile/PlayerForm';
 import { SpotlightCarousel } from '../mobile/SpotlightCarousel';
+import { HeroSlides } from '../components/HeroSlides';
+import { CafeLockNotice } from '../components/CafeLock';
+import { DESKTOP_QUERY, useMediaQuery } from '../hooks/useDom';
 import type { Banner, GameSummary, HomeData } from '../services/types';
 import { categoryLabel } from '../utils/format';
 
@@ -37,15 +40,31 @@ export default function HomePage() {
   const { data, error, loading, reload } = useApi<HomeData>('/api/home', { staleMs: 15_000 });
   const spotlight = data ? (data.spotlight?.length ? data.spotlight : data.featuredGame ? [data.featuredGame] : []) : [];
   const gridGames = (data?.games ?? []).slice(0, 6);
+  const isDesktop = useMediaQuery(DESKTOP_QUERY);
+  const { player } = usePlayer();
+  // Desktop hero slides: featured / most-played first, topped up with the newest games.
+  const heroGames = [...spotlight, ...(data?.games ?? []).filter((g) => !spotlight.some((s) => s.id === g.id))].slice(0, 5);
 
   return (
     <div className="home-page flex flex-col gap-[var(--cb-section-gap)]">
-      {/* Hero: big heading + strawberry cupcake (mobile and desktop); the name card overlaps it on desktop. */}
+      {/* Hero: phones/tablets get the heading + strawberry cupcake; desktop gets the premium game slides.
+          The name card overlaps the hero on desktop. */}
       <div className="page-container relative grid grid-cols-1">
-        <Hero heading={data?.hero.heading} subheading={data?.hero.subheading} playsToday={data?.stats?.playsToday ?? 0} />
-        <div className="relative z-10 -mt-3 lg:mx-auto lg:-mt-14 lg:w-[min(100%,620px)]">
+        {isDesktop ? (
+          <HeroSlides
+            games={heroGames}
+            heading={data?.hero.heading}
+            subheading={data?.hero.subheading}
+            playsToday={data?.stats?.playsToday ?? 0}
+            greetingText={player ? `${greeting()}, ${player.nickname}!` : null}
+          />
+        ) : (
+          <Hero heading={data?.hero.heading} subheading={data?.hero.subheading} playsToday={data?.stats?.playsToday ?? 0} />
+        )}
+        <div className="relative z-10 -mt-3 lg:mx-auto lg:-mt-10 lg:w-[min(100%,620px)]">
           <PlayerSection />
         </div>
+        <CafeLockNotice className="mt-3 lg:mx-auto lg:w-[min(100%,620px)]" />
       </div>
 
       {data && data.continueGames?.length > 0 && <ContinuePlaying games={data.continueGames} />}
@@ -71,8 +90,13 @@ export default function HomePage() {
           </>
         ) : data ? (
           <div className="grid grid-cols-1 gap-[var(--cb-section-gap)] lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:gap-6">
-            {spotlight.length > 0 && <SpotlightCarousel games={spotlight} />}
-            <div className={spotlight.length ? '' : 'lg:col-span-2'}>
+            {/* Desktop shows these games in the hero slides instead. */}
+            {spotlight.length > 0 && (
+              <div className="lg:hidden">
+                <SpotlightCarousel games={spotlight} />
+              </div>
+            )}
+            <div className="lg:col-span-2">
               <div className="mb-4 flex items-end justify-between gap-3">
                 <div>
                   <p className="premium-eyebrow">Play inside the cafe</p>
@@ -86,7 +110,7 @@ export default function HomePage() {
               <div className="lg:hidden">
                 <GameGrid games={gridGames} priorityCount={0} />
               </div>
-              <div className="games-desktop-panel hidden lg:grid lg:grid-cols-3 lg:gap-3">
+              <div className="games-desktop-panel hidden lg:grid lg:grid-cols-3 lg:gap-3 xl:grid-cols-6">
                 {gridGames.map((g, i) => (
                   <GameTile key={g.id} game={g} index={i} />
                 ))}

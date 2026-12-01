@@ -2,8 +2,9 @@ import express, { type Request, type Response } from 'express';
 import { env } from './config/env.js';
 import { Game } from './models/Game.js';
 import { GamePackage } from './models/GamePackage.js';
-import { verifyPreview } from './services/crypto.js';
+import { verifyLaunch, verifyPreview } from './services/crypto.js';
 import { blobStore, sendStoredFile } from './services/blobStore.js';
+import { getPlaySettings } from './services/playAccess.js';
 import { invalidateShellCache } from './services/htmlShell.js';
 
 /**
@@ -103,11 +104,31 @@ export function createGamesApp() {
   app.get('/g/:gameId/:pkgId/*rest', async (req, res) => {
     const { gameId, pkgId } = req.params as { gameId: string; pkgId: string };
     const rest = (req.params as unknown as { rest: string[] }).rest;
+    // Café-only mode: open links are switched off; games load only through signed /s/ links.
+    if ((await getPlaySettings()).cafeOnly) {
+      res.status(403).type('text/plain').send('This game can only be played at Creamy Bites.');
+      return;
+    }
     if (!(await isServable(gameId, pkgId))) {
       res.status(404).type('text/plain').send('Game not available');
       return;
     }
     await sendGameFile(req, res, gameId, pkgId, rest, false);
+  });
+
+  // Signed, expiring launch link handed out by /api/play/launch to visitors allowed to play.
+  app.get('/s/:exp/:sig/:gameId/:pkgId/*rest', async (req, res) => {
+    const { exp, sig, gameId, pkgId } = req.params as unknown as Record<string, string>;
+    const rest = (req.params as unknown as { rest: string[] }).rest;
+    if (!verifyLaunch(gameId!, pkgId!, Number(exp), sig!)) {
+      res.status(403).type('text/plain').send('This game link has expired. Open the game again from Creamy Bites.');
+      return;
+    }
+    if (!(await isServable(gameId!, pkgId!))) {
+      res.status(404).type('text/plain').send('Game not available');
+      return;
+    }
+    await sendGameFile(req, res, gameId!, pkgId!, rest, false);
   });
 
   // Signed, expiring admin preview of any uploaded version (including unpublished ones).

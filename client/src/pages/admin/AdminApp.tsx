@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router';
-import { BarChart3, Gamepad2, ListOrdered, LogOut, Menu as MenuIcon, ScrollText, Store, Target, Users, X, Heart, ExternalLink } from 'lucide-react';
+import { BarChart3, Gamepad2, ListOrdered, LogOut, Menu as MenuIcon, ScrollText, Store, Target, Users, X, Heart, ExternalLink, Coffee } from 'lucide-react';
 import { LogoWordmark } from '../../components/Brand';
 import { PageLoader } from '../../components/PageLoader';
 import { api } from '../../services/api';
@@ -17,6 +17,7 @@ const Challenges = lazy(() => import('./AdminChallenges'));
 const BakeryMenu = lazy(() => import('./AdminBakeryMenu'));
 const BrandContent = lazy(() => import('./AdminBrandContent'));
 const Settings = lazy(() => import('./AdminSettings'));
+const CafePlay = lazy(() => import('./AdminCafePlay'));
 
 const NAV = [
   { to: '/admin', label: 'Dashboard', icon: BarChart3, end: true },
@@ -24,6 +25,7 @@ const NAV = [
   { to: '/admin/players', label: 'Players', icon: Users },
   { to: '/admin/scores', label: 'Scores', icon: ListOrdered },
   { to: '/admin/challenges', label: 'Challenges', icon: Target },
+  { to: '/admin/play', label: 'Café play', icon: Coffee },
   { to: '/admin/bakery/menu', label: 'Bakery menu', icon: Store, group: 'Bakery Content' },
   { to: '/admin/bakery/brand', label: 'Brand & homepage', icon: Heart, group: 'Bakery Content' },
   { to: '/admin/settings', label: 'Security & audit', icon: ScrollText },
@@ -99,6 +101,7 @@ function AdminShell() {
               <Route path="players" element={<Players />} />
               <Route path="scores" element={<Scores />} />
               <Route path="challenges" element={<Challenges />} />
+              <Route path="play" element={<CafePlay />} />
               <Route path="bakery/menu" element={<BakeryMenu />} />
               <Route path="bakery/brand" element={<BrandContent />} />
               <Route path="settings" element={<Settings />} />

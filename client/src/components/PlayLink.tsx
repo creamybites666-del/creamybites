@@ -1,5 +1,6 @@
 import { Link, type LinkProps } from 'react-router';
 import { enterGameFullscreen } from '../games/fullscreen';
+import { getCachedPlayAccess } from '../hooks/usePlayAccess';
 
 /**
  * Link to the game player that switches the page to full screen on the same tap
@@ -17,6 +18,8 @@ export function PlayLink({
       onClick={(e) => {
         onClick?.(e);
         if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        // Café-only and not at the café: the player shows the unlock screen, so stay out of full screen.
+        if (getCachedPlayAccess()?.allowed === false) return;
         enterGameFullscreen(game.orientation);
       }}
     />

@@ -23,6 +23,11 @@ export default defineConfig({
     trace: 'retain-on-failure',
     ...devices['Desktop Chrome'],
   },
+  projects: [
+    { name: 'site', testIgnore: /cafe-play\.spec/ },
+    // Switches café-only play on for the whole site, so it runs after everything else.
+    { name: 'cafe', testMatch: /cafe-play\.spec/, dependencies: ['site'] },
+  ],
   webServer: {
     command: 'npm run build --workspace client && npm run dev:seed --workspace server',
     url: `${BASE_URL}/api/health`,

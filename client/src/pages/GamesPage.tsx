@@ -1,6 +1,7 @@
 import { useDeferredValue, useMemo } from 'react';
 import { useSearchParams } from 'react-router';
 import { Search, X } from 'lucide-react';
+import { CafeLockNotice } from '../components/CafeLock';
 import { EmptyState, ErrorState, GameGridSkeleton, SectionHeader } from '../components/States';
 import { useApi } from '../hooks/useApi';
 import { revealOnFocus, useDocumentTitle } from '../hooks/useDom';
@@ -52,6 +53,7 @@ export default function GamesPage() {
         <h1 className="page-title">Games</h1>
         <p className="mt-1 text-muted">Tap a game to play — no downloads, no sign-up.</p>
       </header>
+      <CafeLockNotice />
 
       <div className="flex flex-col gap-3">
         <form role="search" onSubmit={(e) => e.preventDefault()} className="relative">
