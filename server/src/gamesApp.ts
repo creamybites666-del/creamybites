@@ -4,7 +4,7 @@ import { Game } from './models/Game.js';
 import { GamePackage } from './models/GamePackage.js';
 import { verifyLaunch, verifyPreview } from './services/crypto.js';
 import { blobStore, sendStoredFile } from './services/blobStore.js';
-import { getPlaySettings } from './services/playAccess.js';
+import { checkAccess, getPlaySettings } from './services/playAccess.js';
 import { invalidateShellCache } from './services/htmlShell.js';
 
 /**
@@ -120,6 +120,10 @@ export function createGamesApp() {
   app.get('/s/:exp/:sig/:gameId/:pkgId/*rest', async (req, res) => {
     const { exp, sig, gameId, pkgId } = req.params as unknown as Record<string, string>;
     const rest = (req.params as unknown as { rest: string[] }).rest;
+    if (!(await checkAccess(req)).allowed) {
+      res.status(403).type('text/plain').send('This game can only be played on the café Wi-Fi.');
+      return;
+    }
     if (!verifyLaunch(gameId!, pkgId!, Number(exp), sig!)) {
       res.status(403).type('text/plain').send('This game link has expired. Open the game again from Creamy Bites.');
       return;

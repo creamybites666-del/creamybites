@@ -70,37 +70,18 @@ export function HeroSlides({
 
   return (
     <section
-      className="hero-slides relative isolate overflow-hidden rounded-[32px] text-[#fff6ef] shadow-[0_30px_70px_-34px_rgb(43_23_32/0.75)]"
+      className="hero-slides relative isolate overflow-hidden rounded-[32px] bg-white text-berry shadow-card ring-1 ring-light-pink/70"
       aria-labelledby="hero-heading"
     >
-      {/* Backdrop: deep berry with soft strawberry + gold light. */}
-      <div className="absolute inset-0 -z-20 bg-[#2b1720]" aria-hidden="true" />
-      <div
-        className="absolute inset-0 -z-10 opacity-90"
-        aria-hidden="true"
-        style={{
-          background:
-            'radial-gradient(900px 520px at 88% 10%, rgb(231 84 128 / 0.42), transparent 60%), radial-gradient(700px 480px at 8% 100%, rgb(201 164 92 / 0.28), transparent 62%), linear-gradient(135deg, #3b1d2a 0%, #2b1720 55%, #23121a 100%)',
-        }}
-      />
-      {/* The current game's art, blurred, tints the whole panel. */}
-      {current?.thumbnail && (
-        <div key={current.id} className="hero-slides-ambient absolute inset-0 -z-10" aria-hidden="true">
-          <ResponsiveImage image={current.thumbnail} alt="" sizes="240px" className="h-full w-full scale-125 opacity-[0.16] blur-3xl" aspect="auto" />
-        </div>
-      )}
-      <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#24121b]/80 via-[#2b1720]/40 to-transparent" aria-hidden="true" />
-      <div className="pointer-events-none absolute inset-0 -z-10 opacity-[0.06] [background-image:radial-gradient(#fff_1px,transparent_1px)] [background-size:22px_22px]" aria-hidden="true" />
-
       <div className="grid min-h-[480px] grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] items-center gap-10 px-12 pt-12 pb-20 xl:gap-14 xl:px-14 xl:pt-14 xl:pb-24">
         {/* Left: welcome copy */}
         <div className="relative z-10 min-w-0">
-          <p className="anim-rise inline-flex items-center gap-2 rounded-full border border-[#e6c986]/35 bg-white/5 px-3.5 py-1.5 text-[12px] font-bold tracking-[0.16em] text-[#f0dca8] uppercase backdrop-blur">
+          <p className="anim-rise inline-flex items-center gap-2 rounded-full border border-light-pink bg-blush px-3.5 py-1.5 text-[12px] font-bold tracking-[0.16em] text-strawberry-ink uppercase">
             <Sparkles size={14} aria-hidden="true" /> {greetingText || 'Play inside the cafe'}
           </p>
           <h1
             id="hero-heading"
-            className="anim-rise mt-5 font-display text-[clamp(2.9rem,4.6vw,4.4rem)] leading-[1.02] font-semibold tracking-tight"
+            className="anim-rise mt-5 font-display text-[clamp(2.9rem,4.6vw,4.4rem)] leading-[1.02] font-semibold tracking-tight text-berry"
             style={{ '--i': 1 } as React.CSSProperties}
           >
             {heading || (
@@ -110,7 +91,7 @@ export function HeroSlides({
               </>
             )}
           </h1>
-          <p className="anim-rise mt-4 max-w-[30rem] text-[18px] leading-relaxed text-white/75" style={{ '--i': 2 } as React.CSSProperties}>
+          <p className="anim-rise mt-4 max-w-[30rem] text-[18px] leading-relaxed text-muted-strong" style={{ '--i': 2 } as React.CSSProperties}>
             {subheading || 'Grab a snack, pick a game and have some fun!'}
           </p>
 
@@ -127,24 +108,24 @@ export function HeroSlides({
             <Link
               to="/games"
               viewTransition
-              className="inline-flex min-h-[52px] items-center gap-2 rounded-full border border-white/20 px-6 text-[15px] font-semibold text-white/90 transition hover:border-[#e6c986]/70 hover:bg-white/5"
+              className="inline-flex min-h-[52px] items-center gap-2 rounded-full border border-light-pink px-6 text-[15px] font-semibold text-berry transition hover:border-strawberry/50 hover:bg-blush"
             >
               All games <ArrowRight size={17} aria-hidden="true" />
             </Link>
           </div>
 
-          <ul className="anim-rise mt-8 flex flex-wrap gap-x-6 gap-y-2 text-[14px] text-white/70" style={{ '--i': 4 } as React.CSSProperties}>
+          <ul className="anim-rise mt-8 flex flex-wrap gap-x-6 gap-y-2 text-[14px] text-muted-strong" style={{ '--i': 4 } as React.CSSProperties}>
             {playsToday > 0 && (
               <li className="flex items-center gap-2">
                 <span className="live-dot" aria-hidden="true" />
-                <strong className="font-semibold text-white">{nf.format(playsToday)}</strong> played today
+                <strong className="font-semibold text-berry">{nf.format(playsToday)}</strong> played today
               </li>
             )}
             <li className="flex items-center gap-2">
-              <Gamepad2 size={16} className="text-[#e6c986]" aria-hidden="true" /> Free to play
+              <Gamepad2 size={16} className="text-strawberry" aria-hidden="true" /> Free to play
             </li>
             <li className="flex items-center gap-2">
-              <Trophy size={16} className="text-[#e6c986]" aria-hidden="true" /> Weekly leaderboards
+              <Trophy size={16} className="text-strawberry" aria-hidden="true" /> Weekly leaderboards
             </li>
           </ul>
         </div>
@@ -160,12 +141,12 @@ export function HeroSlides({
           onFocusCapture={() => setHovered(true)}
           onBlurCapture={() => setHovered(false)}
         >
-          <div className="absolute -inset-6 -z-10 rounded-[40px] bg-[#e75480]/25 blur-3xl" aria-hidden="true" />
+          <div className="absolute -inset-6 -z-10 rounded-[40px] bg-strawberry/10 blur-3xl" aria-hidden="true" />
           {slides.length === 0 ? (
-            <div className="flex aspect-[4/3] flex-col items-center justify-center gap-4 rounded-[28px] border border-white/10 bg-white/5 p-10 text-center backdrop-blur">
+            <div className="flex aspect-[4/3] flex-col items-center justify-center gap-4 rounded-[28px] border border-light-pink bg-blush p-10 text-center">
               <CupcakeIllustration className="anim-float w-48" />
-              <p className="font-display text-2xl font-semibold">Fresh games are baking</p>
-              <p className="text-white/65">New games appear here as soon as they're published.</p>
+              <p className="font-display text-2xl font-semibold text-berry">Fresh games are baking</p>
+              <p className="text-muted-strong">New games appear here as soon as they're published.</p>
             </div>
           ) : (
             <>
@@ -259,11 +240,11 @@ export function HeroSlides({
                           title={g.name}
                           className={cx(
                             'group relative min-w-0 rounded-2xl p-1 pb-2.5 transition',
-                            active ? 'bg-white/15 ring-1 ring-[#e6c986]/70' : 'bg-white/5 opacity-70 hover:bg-white/10 hover:opacity-100',
+                            active ? 'bg-blush ring-1 ring-strawberry/40' : 'bg-white opacity-70 hover:bg-blush hover:opacity-100',
                           )}
                         >
                           <ResponsiveImage image={g.thumbnail} alt="" sizes="120px" aspect="4 / 3" className="w-full rounded-xl" />
-                          <span className="absolute inset-x-2 bottom-1 h-[3px] overflow-hidden rounded-full bg-white/10" aria-hidden="true">
+                          <span className="absolute inset-x-2 bottom-1 h-[3px] overflow-hidden rounded-full bg-light-pink" aria-hidden="true">
                             {active && (
                               <span
                                 key={`${index}-${paused}`}
@@ -279,7 +260,7 @@ export function HeroSlides({
                   <button
                     type="button"
                     onClick={() => setUserPaused((p) => !p)}
-                    className="flex h-11 w-11 flex-none items-center justify-center rounded-full border border-white/20 text-white/85 transition hover:bg-white/10"
+                    className="flex h-11 w-11 flex-none items-center justify-center rounded-full border border-light-pink text-muted-strong transition hover:bg-blush"
                     aria-label={userPaused ? 'Resume slideshow' : 'Pause slideshow'}
                     aria-pressed={userPaused}
                   >

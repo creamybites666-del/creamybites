@@ -125,9 +125,9 @@ describe('café-only play', () => {
     const launch = await request(app).get('/api/play/launch/harness').set('x-test-ip', CAFE_V6_OTHER_DEVICE).expect(200);
     const p = pathOf(launch.body.url);
     expect(p).toMatch(/^\/s\/\d+\/[^/]+\/[a-f0-9]{24}\/[a-f0-9]{24}\/index\.html$/);
-    await request(gamesHost).get(p).expect(200);
-    await request(gamesHost).get(p.replace('index.html', 'assets/harness.js')).expect(200);
-    await request(gamesHost).get(p.replace(/^\/s\/(\d+)\/[^/]+/, '/s/$1/forged')).expect(403);
+    await request(gamesHost).get(p).set('x-test-ip', CAFE_V6_OTHER_DEVICE).expect(200);
+    await request(gamesHost).get(p.replace('index.html', 'assets/harness.js')).set('x-test-ip', CAFE_V6_OTHER_DEVICE).expect(200);
+    await request(gamesHost).get(p.replace(/^\/s\/(\d+)\/[^/]+/, '/s/$1/forged')).set('x-test-ip', CAFE_V6_OTHER_DEVICE).expect(403);
 
     const guest = request.agent(app);
     await guest.post('/api/guest').set(origin).set('x-test-ip', CAFE_V6_OTHER_DEVICE).send({ nickname: 'Cafe Player' }).expect(201);
