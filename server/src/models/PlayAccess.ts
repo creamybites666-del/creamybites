@@ -23,6 +23,11 @@ const PlayAccessSchema = new Schema(
     wifiName: { type: String, default: '', maxlength: 40 },
     /** A beacon network stays trusted this long after the Wi-Fi beacon last reported it. */
     networkTtlMinutes: { type: Number, default: 60, min: 5, max: 24 * 60 },
+    /**
+     * Some internet providers send one connection out through several neighbouring addresses
+     * (e.g. 103.174.117.135 and .144). When on, IPv4 matches the whole a.b.c.x range.
+     */
+    ipv4Range: { type: Boolean, default: false },
     networks: { type: [NetworkSchema], default: [] },
     counterKeyHash: { type: String, default: null, select: false },
     counterKeyCreatedAt: { type: Date, default: null },

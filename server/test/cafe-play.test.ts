@@ -71,6 +71,20 @@ describe('network and code helpers', () => {
     expect(onCafeNetwork(HOME_V4, { ...base, networks: [{ value: HOME_V4, family: 'ipv4', source: 'beacon', lastSeenAt: new Date() }] })).toBe(true);
   });
 
+  it('can match the whole café IPv4 range when the provider rotates addresses', () => {
+    // Real case: one café connection showed up as .135 in one app and .144 in another.
+    const cafe: PlaySettings = {
+      cafeOnly: true,
+      networkTtlMinutes: 60,
+      networks: [{ value: '103.174.117.135', family: 'ipv4', source: 'manual', lastSeenAt: new Date() }],
+    };
+    expect(onCafeNetwork('103.174.117.144', cafe)).toBe(false);
+    expect(onCafeNetwork('103.174.117.144', { ...cafe, ipv4Range: true })).toBe(true);
+    expect(onCafeNetwork('103.174.118.144', { ...cafe, ipv4Range: true })).toBe(false);
+    expect(onCafeNetwork(HOME_V4, { ...cafe, ipv4Range: true })).toBe(false);
+    // IPv6 keeps its /64 rule.
+    expect(onCafeNetwork(HOME_V6, { ...cafe, ipv4Range: true })).toBe(false);
+  });
 });
 
 describe('café-only play', () => {
@@ -152,6 +166,17 @@ describe('café-only play', () => {
     expect((await request(app).get('/api/play/access').set('x-test-ip', '198.51.100.7')).body.allowed).toBe(true);
     await admin.delete(`/api/admin/play/networks/${n.id}`).set(origin).expect(200);
     expect((await request(app).get('/api/play/access').set('x-test-ip', '198.51.100.7')).body.allowed).toBe(false);
+  });
+
+  it('the admin range option follows a rotating café address', async () => {
+    await admin.post('/api/admin/play/networks/trust-current').set(origin).set('x-test-ip', '103.174.117.135').send({}).expect(200);
+    expect((await request(app).get('/api/play/access').set('x-test-ip', '103.174.117.144')).body.allowed).toBe(false);
+    const on = await admin.put('/api/admin/play').set(origin).set('x-test-ip', '103.174.117.144').send({ ipv4Range: true }).expect(200);
+    expect(on.body.play).toEqual(expect.objectContaining({ ipv4Range: true }));
+    expect(on.body.play.you.recognised).toBe(true);
+    expect((await request(app).get('/api/play/access').set('x-test-ip', '103.174.117.144')).body.allowed).toBe(true);
+    expect((await request(app).get('/api/play/access').set('x-test-ip', '103.174.116.144')).body.allowed).toBe(false);
+    await admin.put('/api/admin/play').set(origin).send({ ipv4Range: false }).expect(200);
   });
 
   it('switching café-only off reopens play everywhere', async () => {

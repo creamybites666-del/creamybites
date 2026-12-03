@@ -20,6 +20,7 @@ interface PlayAdmin {
   cafeOnly: boolean;
   wifiName: string;
   networkTtlMinutes: number;
+  ipv4Range: boolean;
   networks: PlayNetwork[];
   counter: { linked: boolean; linkedAt: string | null; lastSeenAt: string | null };
   you: { network: { value: string; family: string } | null; recognised: boolean };
@@ -181,6 +182,12 @@ export default function AdminCafePlay() {
           Your connection right now: <strong className="text-ink">{play.you.network?.value ?? 'unknown'}</strong> —{' '}
           {play.you.recognised ? <span className="font-semibold text-[#1d5e3a]">recognised as the café</span> : <span>not the café network</span>}
         </p>
+        <Toggle
+          checked={play.ipv4Range}
+          onChange={(v) => void update({ ipv4Range: v }, v ? 'Matching the whole address range of the café network.' : 'Matching exact café addresses only.')}
+          label="Café internet uses several addresses"
+          description="Turn on if your connection shows different addresses on the café Wi-Fi (e.g. 103.174.117.135 and .144). Any address in the same range (103.174.117.x) then counts as the café. Other customers of the same internet provider nearby may also be let in."
+        />
         {play.networks.length === 0 ? (
           <p className="rounded-2xl bg-blush px-3.5 py-3 text-[14px] text-muted-strong">No café network yet. Open the Wi-Fi beacon on a café device, or tap the button below while you're on the café Wi-Fi.</p>
         ) : (
@@ -188,7 +195,9 @@ export default function AdminCafePlay() {
             {play.networks.map((n) => (
               <li key={n.id} className="flex items-center justify-between gap-3 py-2.5">
                 <div className="min-w-0">
-                  <p className="truncate font-mono text-[13.5px] font-semibold">{n.value}</p>
+                  <p className="truncate font-mono text-[13.5px] font-semibold">
+                    {play.ipv4Range && n.family === 'ipv4' ? `${n.value.split('.').slice(0, 3).join('.')}.x` : n.value}
+                  </p>
                   <p className="text-[12.5px] text-muted">
                     {n.family === 'ipv6' ? 'IPv6' : 'IPv4'} · {n.source === 'manual' ? 'added by admin' : 'from counter screen'} · seen {formatDateTime(n.lastSeenAt)}
                   </p>

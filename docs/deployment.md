@@ -101,6 +101,9 @@ Notes:
 
 * The server needs the visitor's real IP. On Render this comes from `cf-connecting-ip`; behind
   another proxy set `TRUST_PROXY` (or `CLIENT_IP_HEADER` for a header your proxy always overwrites).
+* Some providers send one connection out through several neighbouring addresses (the café's
+  “Your connection right now” changes between e.g. `103.174.117.135` and `.144`). Then switch on
+  **Café internet uses several addresses** so the whole `103.174.117.x` range counts as the café.
 * Anyone sharing the café's public address can play — that is the café Wi-Fi. Mobile data uses the
   carrier's addresses, so it never matches. A phone with a VPN or iCloud Private Relay appears to
   come from elsewhere; the lock screen tells customers to switch those off.

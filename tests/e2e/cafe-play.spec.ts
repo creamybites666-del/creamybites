@@ -32,7 +32,8 @@ test.describe.serial('café Wi-Fi only play', () => {
 
   test('admin limits play to the café Wi-Fi and creates a beacon link', async ({ page }) => {
     await signInAdmin(page);
-    await expect(page.getByRole('switch')).toHaveCount(1); // Wi-Fi only: no QR / pass options
+    // Wi-Fi only: café-only and the address-range switch, no QR / pass options.
+    await expect(page.getByRole('switch')).toHaveCount(2);
     await setSwitch(page, 'Only allow play on the café Wi-Fi', true);
     await expect(page.getByText('Café Wi-Fi only', { exact: true })).toBeVisible();
     await page.getByLabel('Wi-Fi name shown to customers').fill('CREAMY BITES');

@@ -100,6 +100,7 @@ function adminView(doc: Awaited<ReturnType<typeof getPlayDoc>>, req: Request) {
     cafeOnly: o.cafeOnly,
     wifiName: o.wifiName ?? '',
     networkTtlMinutes: o.networkTtlMinutes,
+    ipv4Range: !!o.ipv4Range,
     networks: (o.networks ?? []).map((n: any) => ({
       id: String(n._id),
       value: n.value,
@@ -123,6 +124,7 @@ const PlayUpdate = z
     cafeOnly: z.boolean(),
     wifiName: z.string().trim().max(40),
     networkTtlMinutes: z.number().int().min(5).max(24 * 60),
+    ipv4Range: z.boolean(),
   })
   .partial();
 

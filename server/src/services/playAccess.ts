@@ -24,6 +24,7 @@ export interface PlaySettings {
   cafeOnly: boolean;
   wifiName?: string | null;
   networkTtlMinutes: number;
+  ipv4Range?: boolean;
   networks: { _id?: unknown; value: string; family: 'ipv4' | 'ipv6'; source: 'beacon' | 'manual'; label?: string | null; lastSeenAt: Date }[];
   counterKeyCreatedAt?: Date | null;
   counterLastSeenAt?: Date | null;
@@ -104,13 +105,24 @@ export function isLoopbackOrPrivate(raw: string) {
   return /^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.)/.test(ip) || ip === '::1' || /^f[cd]/i.test(ip) || /^fe80/i.test(ip);
 }
 
+/** "a.b.c.d" → "a.b.c" (the /24 range). */
+export function ipv4RangeOf(value: string) {
+  return value.split('.').slice(0, 3).join('.');
+}
+
+/** Whether a visitor's network key matches a stored café network. */
+export function sameNetwork(stored: string, visitor: { value: string; family: 'ipv4' | 'ipv6' }, ipv4Range = false) {
+  if (stored === visitor.value) return true;
+  return ipv4Range && visitor.family === 'ipv4' && net.isIPv4(stored) && ipv4RangeOf(stored) === ipv4RangeOf(visitor.value);
+}
+
 export function onCafeNetwork(ip: string | null, settings: PlaySettings, now = Date.now()) {
   if (!ip) return false;
   const key = networkKey(ip);
   if (!key) return false;
   const ttl = settings.networkTtlMinutes * 60_000;
   return settings.networks.some(
-    (n) => n.value === key.value && (n.source === 'manual' || now - new Date(n.lastSeenAt).getTime() <= ttl),
+    (n) => sameNetwork(n.value, key, !!settings.ipv4Range) && (n.source === 'manual' || now - new Date(n.lastSeenAt).getTime() <= ttl),
   );
 }
 

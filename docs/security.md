@@ -59,7 +59,8 @@ guest creation, score submission and login, JSON body limit 100 KB, `x-powered-b
 
 ## Café-only play (`server/src/services/playAccess.ts`)
 
-* Wi-Fi only: a visitor may play when their public IP matches the café network (IPv4 exactly,
+* Wi-Fi only: a visitor may play when their public IP matches the café network (IPv4 exactly — or
+  its a.b.c.x range when "Café internet uses several addresses" is on —
   IPv6 by /64) reported by the Wi-Fi beacon or trusted by an admin. There is no code or pass.
 * Enforced on the server: `/api/play/launch/:slug` and `/api/sessions` return `403 cafe_only`, game
   detail responses carry no launch URL, and open game-file links (`/g/…`) are refused. Players get
