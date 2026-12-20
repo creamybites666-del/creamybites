@@ -1,0 +1,23 @@
+// Cloudflare Worker that serves the whole Creamy Bites domain:
+//   /menu  → 3D & AR menu (files in dist/cloudflare/menu, data in D1, uploads in R2)
+//   /…     → games site, passed through to the Render game server (GAMES_ORIGIN)
+// See docs/cloudflare.md for the deploy steps.
+{
+  "name": "creamybites",
+  "main": "cloudflare/worker.mjs",
+  "compatibility_date": "2025-10-01",
+  "build": { "command": "npm ci --prefix menu-3d && npm run build:cloudflare" },
+  "assets": {
+    "directory": "dist/cloudflare",
+    "binding": "ASSETS",
+    "html_handling": "none",
+    "run_worker_first": true
+  },
+  "vars": {
+    "GAMES_ORIGIN": "https://creamy-b2e7.onrender.com"
+  },
+  // Menu dishes and staff sign-in sessions. Wrangler creates the database on first deploy.
+  "d1_databases": [{ "binding": "DB", "database_name": "creamybites-menu", "database_id": "5fad81e1-051c-4924-811a-28bfa269d51e" }]
+  // To upload new dish photos/models from /menu/admin, create an R2 bucket and add:
+  // "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "creamybites-menu" }]
+}
