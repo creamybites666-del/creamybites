@@ -35,6 +35,8 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/')) return;
+  // The 3D menu on the Cloudflare domain is a separate app with its own files.
+  if (url.pathname === '/menu' || url.pathname.startsWith('/menu/')) return;
 
   if (req.mode === 'navigate') {
     event.respondWith(

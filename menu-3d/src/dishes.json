@@ -1,0 +1,102 @@
+{
+  "categories": [
+    {
+      "id": "b",
+      "name": "Brownies",
+      "icon": "CakeSlice"
+    },
+    {
+      "id": "bun",
+      "name": "Buns",
+      "icon": "Croissant"
+    },
+    {
+      "id": "h",
+      "name": "Burgers",
+      "icon": "Hamburger"
+    },
+    {
+      "id": "s",
+      "name": "Sandwiches",
+      "icon": "Sandwich"
+    },
+    {
+      "id": "p",
+      "name": "Pizza",
+      "icon": "Pizza"
+    },
+    {
+      "id": "d",
+      "name": "Desserts",
+      "icon": "IceCreamBowl"
+    },
+    {
+      "id": "m",
+      "name": "Drinks",
+      "icon": "CupSoda"
+    }
+  ],
+  "items": [
+    {
+      "id": "1",
+      "name": "Fudge Brownie",
+      "price": 149,
+      "category_id": "b",
+      "model_glb_url": "/menu/assets/brownie.glb",
+      "android_glb_url": "/menu/assets/brownie-ar.glb",
+      "model_usdz_url": "/menu/assets/brownie.usdz",
+      "width_cm": 15.21,
+      "height_cm": 3.76,
+      "depth_cm": 15.21,
+      "image_url": "/menu/assets/brownie.webp"
+    },
+    {
+      "id": "7",
+      "name": "Korean Cheese Bun",
+      "price": null,
+      "category_id": "bun",
+      "width_cm": 15.21,
+      "height_cm": 3.76,
+      "depth_cm": 15.21,
+      "image_url": "/menu/assets/cheese-bun-376.webp",
+      "model_glb_url": "/menu/assets/cheese-bun-376.glb",
+      "model_usdz_url": "/menu/assets/cheese-bun-376.usdz",
+      "android_glb_url": "/menu/assets/cheese-bun-376-ar.glb"
+    },
+    {
+      "id": "2",
+      "name": "Classic Cheeseburger",
+      "price": 229,
+      "category_id": "h",
+      "tile": 1
+    },
+    {
+      "id": "3",
+      "name": "Strawberry Shake",
+      "price": 169,
+      "category_id": "m",
+      "tile": 2
+    },
+    {
+      "id": "4",
+      "name": "Margherita Pizza",
+      "price": 299,
+      "category_id": "p",
+      "tile": 3
+    },
+    {
+      "id": "5",
+      "name": "Grilled Club Sandwich",
+      "price": 199,
+      "category_id": "s",
+      "tile": 4
+    },
+    {
+      "id": "6",
+      "name": "Berry Cheesecake",
+      "price": 189,
+      "category_id": "d",
+      "tile": 5
+    }
+  ]
+}

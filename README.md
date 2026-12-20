@@ -22,6 +22,12 @@ launches and scores them, plus a small bakery showcase (menu, story, find us).
   bakery menu, brand story/photos, Find Us details, homepage banners, audit log.
 * PWA manifest + service worker (app shell only).
 
+## Cloudflare (games + 3D menu on one domain)
+
+One Cloudflare Worker serves `/menu` (the 3D & AR menu, from `menu-3d/`) and passes everything
+else, including `/games`, through to the Render game server. Render stays live. Games still play
+only on the café Wi-Fi, and the menu is open to everyone. Setup: [docs/cloudflare.md](docs/cloudflare.md).
+
 ## Quick start (no MongoDB needed)
 
 ```bash
@@ -53,6 +59,7 @@ and upload `game-packages/dist/burger-tower.zip` in **Admin → Games** using th
 ## Documentation
 
 * [Architecture](docs/architecture.md)
+* [Cloudflare: games + 3D menu on one domain](docs/cloudflare.md)
 * [Mobile design system](docs/mobile-design-system.md)
 * [Game upload guide](docs/game-upload-guide.md) — for the owner
 * [Game integration guide](docs/game-integration-guide.md) + [SDK](docs/sdk/creamy-bites-sdk.js) — for game developers
