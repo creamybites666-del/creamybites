@@ -25,7 +25,7 @@ launches and scores them, plus a small bakery showcase (menu, story, find us).
 ## Runs on Cloudflare
 
 One Cloudflare Worker serves the whole domain: the games site and its API, uploaded game files
-(sandboxed), photos and the 3D & AR menu at `/menu`. Data lives in Cloudflare D1, files in R2.
+(sandboxed), photos and the 3D & AR menu at `/menu`. Data and uploaded files live in Cloudflare D1 (no payment card needed).
 It fits the Workers Free plan. Games play only on the café Wi-Fi; the menu is open to everyone.
 Deploy steps: [docs/cloudflare.md](docs/cloudflare.md).
 

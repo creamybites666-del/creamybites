@@ -1,7 +1,8 @@
 // One Cloudflare Worker serves the whole Creamy Bites domain:
 //   /menu  → 3D & AR menu
 //   /…     → games website, game files and admin (server/src/app.ts)
-// Data lives in D1 (DB), uploaded games and photos in R2 (BUCKET).
+// Data and uploaded files (games, photos, 3D models) live in the D1 database (DB).
+// To keep files in R2 instead, add: "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "creamybites-files" }]
 // See docs/cloudflare.md for the deploy steps and the secrets to add.
 {
   "name": "creamybites",
@@ -18,9 +19,7 @@
   "vars": {
     "APP_TIMEZONE": "Asia/Kolkata"
   },
-  // Games, players, scores, admin accounts and the 3D menu's dishes.
+  // Games, players, scores, admin accounts, the 3D menu's dishes and all uploaded files.
   "d1_databases": [{ "binding": "DB", "database_name": "creamybites-menu", "database_id": "5fad81e1-051c-4924-811a-28bfa269d51e" }],
-  // Uploaded game files, photos and 3D menu media. Wrangler creates the bucket on the first deploy.
-  "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "creamybites-files" }],
   "observability": { "enabled": true }
 }

@@ -1,6 +1,7 @@
 /**
  * Runs the Cloudflare Worker (cloudflare/worker.mjs) in plain Node, for local development and the
- * browser tests. D1 is a SQLite file (or memory), R2 a folder (or memory), assets dist/cloudflare.
+ * browser tests. D1 is a SQLite file (or memory) and also holds uploaded files, like production
+ * (FILE_STORAGE=r2 uses a folder standing in for R2 instead); assets come from dist/cloudflare.
  *
  *   npm run dev:local                 data kept in .local-data/
  *   npm run dev:seed                  fresh in-memory data with test games (e2e tests)
@@ -15,6 +16,7 @@ import { Readable } from 'node:stream';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import type { Bindings } from '../platform.js';
 import { createAssets, createD1, createExecutionContext, createR2 } from './shims.js';
+import { d1Bucket } from '../d1Files.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../../..');
@@ -38,7 +40,8 @@ async function main() {
 
   const env: Bindings = {
     DB: createD1(dataDir ? path.join(dataDir, 'd1.sqlite') : ':memory:'),
-    BUCKET: createR2(dataDir ? path.join(dataDir, 'r2') : undefined),
+    // Like production: files live in D1 unless FILE_STORAGE=r2 asks for the R2 stand-in.
+    BUCKET: vars.FILE_STORAGE === 'r2' ? createR2(dataDir ? path.join(dataDir, 'r2') : undefined) : undefined,
     ASSETS: createAssets(path.resolve(root, vars.ASSETS_DIR ?? 'dist/cloudflare')),
     SESSION_SECRET: vars.SESSION_SECRET ?? 'local-only-session-secret-change-me-0123456789',
     ADMIN_BOOTSTRAP_TOKEN: vars.ADMIN_BOOTSTRAP_TOKEN ?? 'local-bootstrap-token-0123456789',
@@ -51,7 +54,7 @@ async function main() {
 
   if (seed) {
     const { seedTestData } = await import('./seed.js');
-    await seedTestData(env.DB, env.BUCKET!, {
+    await seedTestData(env.DB, env.BUCKET ?? d1Bucket(env.DB), {
       harnessDir: path.resolve(root, 'server/test/fixtures/protocol-harness'),
       adminPassword: vars.ADMIN_PASSWORD ?? 'e2e-password-12345',
       gameCount: Number(vars.E2E_GAME_COUNT ?? 6),

@@ -3,8 +3,12 @@
 //   /menu, /menu/*   the 3D & AR menu (static files + D1/R2 menu API) — never locked
 //   everything else  the games website and its API (server/src/app.ts): games, leaderboards,
 //                    admin and the café Wi-Fi lock, with data in D1 and files in R2
+//
+// Files (game files, photos, 3D models) go to the R2 bucket BUCKET when one is connected,
+// otherwise into the D1 database itself (server/src/d1Files.ts).
 import { Problem, json, read, published, update, references, media, mediaKey, putFile, getFile } from './menu.mjs';
 import { handleApp } from '../server/src/app.ts';
+import { d1Bucket } from '../server/src/d1Files.ts';
 
 const MENU = '/menu';
 const ttl = 8 * 60 * 60;
@@ -162,8 +166,23 @@ async function handleMenu(request, env, url, path) {
   return menuFile(request, env, url, path);
 }
 
+const withFiles = new WeakMap();
+
+/** The bindings, with D1 file storage standing in for BUCKET when no R2 bucket is connected. */
+function bindings(env) {
+  if (env.BUCKET || !env.DB) return env;
+  let out = withFiles.get(env);
+  if (!out) {
+    out = Object.create(env);
+    out.BUCKET = d1Bucket(env.DB);
+    withFiles.set(env, out);
+  }
+  return out;
+}
+
 export default {
-  async fetch(request, env, ctx) {
+  async fetch(request, rawEnv, ctx) {
+    const env = bindings(rawEnv);
     const url = new URL(request.url);
     const path = url.pathname;
     const isMenu = path === MENU || path.startsWith(MENU + '/');

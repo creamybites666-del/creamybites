@@ -18,13 +18,13 @@ customer ──► Cloudflare Worker ──┬─ /menu/*          3D menu files
                                  ├─ /media/*         uploaded photos
                                  └─ everything else  games website
              D1 database "creamybites-menu"  ← games, players, scores, admins, menu
-             R2 bucket "creamybites-files"   ← game files, photos, menu media
+                 + uploaded files            ← game files, photos, menu media
 ```
 
 ## What it costs
 
-It fits the **Workers Free** plan: 100,000 requests a day, 5 GB of D1 and 10 GB of R2 storage.
-Cloudflare may ask you to add a payment card once before it turns on R2, even on the free tier.
+It fits the **Workers Free** plan: 100,000 requests a day and 5 GB of D1 storage. No payment card
+is needed: uploaded files are kept in D1 too (see [Where files are stored](#where-files-are-stored)).
 Nothing is charged while you stay inside the free limits.
 
 To stay inside the Free plan's limit of about 10 ms of work per request:
@@ -37,12 +37,7 @@ To stay inside the Free plan's limit of about 10 ms of work per request:
 
 ## One-time setup
 
-### 1. Turn on R2
-
-Cloudflare dashboard → **R2 Object Storage** → follow the steps to enable it. You don't need to
-create a bucket: the first deploy creates it.
-
-### 2. Deploy
+### 1. Deploy
 
 **From this PC:**
 
@@ -59,11 +54,11 @@ npm run deploy
 Leave the build command empty and use `npx wrangler deploy` as the deploy command.
 
 Either way, `wrangler deploy` builds the games site and the 3D menu
-(`node scripts/package-cloudflare.mjs`), creates the R2 bucket on the first deploy and uploads
+(`node scripts/package-cloudflare.mjs`) and uploads
 everything. The D1 database `creamybites-menu` already exists; its ID is in `wrangler.jsonc`.
 The games tables are created inside it automatically on the first visit.
 
-### 3. Add the secrets
+### 2. Add the secrets
 
 Workers & Pages → `creamybites` → **Settings → Variables and Secrets** → Add, type **Secret**:
 
@@ -82,24 +77,24 @@ To make a random value, run this in PowerShell and copy the result:
 Until `SESSION_SECRET` is set, the site loads but every games API call answers
 "The games need the SESSION_SECRET secret".
 
-### 4. Your domain
+### 3. Your domain
 
 Workers & Pages → `creamybites` → Settings → **Domains & Routes** → Add → Custom domain → your
 domain (it must use Cloudflare DNS). Cloudflare sets up HTTPS for you.
 
-### 5. Create the games admin
+### 4. Create the games admin
 
 Open `https://your-domain/admin`. Because no admin exists yet, it asks for the bootstrap token
 and a username and password. Afterwards you can delete the `ADMIN_BOOTSTRAP_TOKEN` secret.
 
-### 6. Upload the games again
+### 5. Upload the games again
 
 This is a fresh start: games, players and scores from the old Render site are not copied over.
 In **Admin → Games**, add each game, upload its `.zip`, preview it, activate it, add a thumbnail
 and publish. For Burger Tower, build the zip with `node game-packages/make-zip.mjs burger-tower`
 and use the settings in `game-packages/burger-tower/README.md`.
 
-### 7. Lock games to the café Wi-Fi
+### 6. Lock games to the café Wi-Fi
 
 On a phone or laptop **connected to the café Wi-Fi**, open **Admin → Café play**:
 
@@ -110,6 +105,26 @@ On a phone or laptop **connected to the café Wi-Fi**, open **Admin → Café pl
 
 Visitors elsewhere can still browse games and leaderboards, but the Play button asks them to
 join the café Wi-Fi. The 3D menu is never locked.
+
+## Where files are stored
+
+Game files, thumbnails, photos and 3D models are stored **inside the D1 database**, in the tables
+`files` and `file_parts` (each file split into 1 MB pieces, see `server/src/d1Files.ts`). This
+needs no extra service and no payment card.
+
+* One file can be at most **32 MB**. Game zips are checked file by file, so a whole game can be
+  bigger; only a single file inside it can't.
+* All data and files together share D1's 5 GB.
+
+To move files to **R2** later (10 GB free, but Cloudflare asks for a card first): create an R2
+bucket named `creamybites-files`, then add this line to `wrangler.jsonc` and push:
+
+```jsonc
+"r2_buckets": [{ "binding": "BUCKET", "bucket_name": "creamybites-files" }],
+```
+
+Files uploaded before the switch stay in D1 and are not visible from R2, so upload the games
+again after switching.
 
 ## Turning off the old Render site
 
@@ -145,7 +160,8 @@ npm run dev
 ```
 
 `npm run dev` runs the same Worker on <http://localhost:4000> in Node, with D1 as a SQLite file
-and R2 as a folder in `.local-data/`. Put local secrets in `.dev.vars` (see `.dev.vars.example`).
+and uploaded files inside that same SQLite file, like on Cloudflare (`FILE_STORAGE=r2` uses a folder
+standing in for R2 instead). Put local secrets in `.dev.vars` (see `.dev.vars.example`).
 For live-reloading UI work, also run `npm run dev:client` and open <http://localhost:5173>.
 
 `npm run dev:seed` starts instead with fresh in-memory test data (admin `e2e-admin` /

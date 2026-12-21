@@ -5,11 +5,11 @@
  Browser ──▶│ /menu/*      → 3D & AR menu (menu-3d/, cloudflare/menu.mjs)                                │
             │ /api/*       → games JSON API (server/src/app.ts): guest, sessions, leaderboards, admin   │
             │                same-origin CSRF check · D1-backed rate limits · no-store for admin        │
-            │ /g /s /p/*   → uploaded game files from R2, CSP "sandbox" → opaque origin (gameHost.ts)   │
-            │ /media/*     → uploaded photos from R2 (WebP, immutable)                                  │
+            │ /g /s /p/*   → uploaded game files (D1 file store), CSP "sandbox" → opaque origin (gameHost.ts)   │
+            │ /media/*     → uploaded photos (D1 file store, WebP)                                  │
             │ /            → client/dist (React SPA; the Worker injects the LCP image preload for "/")  │
             └──────────────┬───────────────────────────────────────────────┬──────────────────────────┘
-                           │ D1 (SQLite): games, players, scores, admins…  │ R2: game files, photos, menu media
+                           │ D1 (SQLite): games, players, scores, admins…  │ + files: d1Files.ts (or R2 if BUCKET is bound)
 ```
 
 ## Repository layout
@@ -23,7 +23,7 @@ server/      the games Worker code (TypeScript, Web APIs only, Zod 4)
   src/app.ts               routes, request context, site shell and security headers
   src/api/                 route handlers (public, guest, sessions, play, admin…)
   src/db.ts                D1 schema (created on first use) and row helpers
-  src/gameHost.ts          serves game files from R2 in a sandbox
+  src/gameHost.ts          serves game files in a sandbox
   src/packageRules.ts      game ZIP rules, shared with the admin page
   src/dev/                 Node stand-ins for D1/R2/assets, local server, test seed (never deployed)
 cloudflare/  the Worker entry (worker.mjs) and the 3D menu API (menu.mjs)
@@ -46,9 +46,9 @@ nonce, expiry, plausibility).
 
 **Upload** — the admin page reads the `.zip` with fflate, applies `packageRules.ts`, then:
 1. `POST /api/admin/games/:id/packages` with the file list (checked again by the Worker);
-2. `PUT …/packages/:pkgId/files/<path>` for each file, streamed into R2 at
+2. `PUT …/packages/:pkgId/files/<path>` for each file, streamed into file storage (D1, or R2 if bound) at
    `games/<gameId>/<pkgId>/<path>`;
-3. `POST …/packages/:pkgId/finish` — the Worker lists R2 and checks every file arrived with the
+3. `POST …/packages/:pkgId/finish` — the Worker lists the stored files and checks every file arrived with the
    right size, then marks the version ready. Unfinished uploads are hidden and cleared after 6 h.
 Activation and publishing are separate steps. Photos are cropped and resized in the browser
 (WebP) and the Worker checks their sizes and file signatures.
