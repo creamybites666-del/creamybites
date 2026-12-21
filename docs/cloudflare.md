@@ -18,7 +18,7 @@ customer ──► Cloudflare Worker ──┬─ /menu/*          3D menu files
                                  ├─ /media/*         uploaded photos
                                  └─ everything else  games website
              D1 database "creamybites-menu"  ← games, players, scores, admins, menu
-             R2 bucket (binding BUCKET)      ← game files, photos, menu media
+             R2 bucket "creamybites-files"   ← game files, photos, menu media
 ```
 
 ## What it costs
