@@ -5,6 +5,7 @@ import { ConfirmDialog, ResponsiveModal } from '../../components/ResponsiveModal
 import { ErrorState, Skeleton } from '../../components/States';
 import { invalidate, useApi } from '../../hooks/useApi';
 import { api } from '../../services/api';
+import { imageForm } from '../../services/uploads';
 import type { ImageAsset, VisitInfo } from '../../services/types';
 import { AdminPage, Field, Notice, StatusPill, Toggle, useAction } from './adminKit';
 
@@ -119,10 +120,8 @@ function Editor({ site, reload }: { site: SiteAdmin; reload: () => void }) {
                   const f = e.target.files?.[0];
                   e.target.value = '';
                   if (!f) return;
-                  const form = new FormData();
-                  form.append('image', f);
                   void imgAction.run(async () => {
-                    await api.post('/api/admin/content/about-images', form);
+                    await api.post('/api/admin/content/about-images', await imageForm(f, 'brand'));
                     refresh();
                   });
                 }}
@@ -203,10 +202,8 @@ function Editor({ site, reload }: { site: SiteAdmin; reload: () => void }) {
                     const f = e.target.files?.[0];
                     e.target.value = '';
                     if (!f) return;
-                    const form = new FormData();
-                    form.append('image', f);
                     void imgAction.run(async () => {
-                      await api.post(`/api/admin/content/banners/${b.id}/image`, form);
+                      await api.post(`/api/admin/content/banners/${b.id}/image`, await imageForm(f, 'banners', b.title));
                       refresh();
                     });
                   }}

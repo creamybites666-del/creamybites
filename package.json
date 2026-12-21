@@ -8,22 +8,21 @@
     "server"
   ],
   "scripts": {
-    "dev:server": "npm run dev --workspace server",
+    "dev": "npm run dev --workspace server",
     "dev:client": "npm run dev --workspace client",
-    "dev:memory": "npm run dev:memory --workspace server",
-    "build": "npm run build --workspace server && npm run build --workspace client",
-    "build:cloudflare": "npm run build --prefix menu-3d && node scripts/package-cloudflare.mjs",
-    "start": "npm run start --workspace server",
+    "dev:seed": "npm run dev:seed --workspace server",
+    "build": "node scripts/package-cloudflare.mjs",
+    "build:cloudflare": "node scripts/package-cloudflare.mjs",
+    "deploy": "wrangler deploy",
     "typecheck": "npm run typecheck --workspace server && npm run typecheck --workspace client",
     "test": "npm run test --workspace server && npm run test --workspace client",
-    "test:e2e": "playwright test",
-    "admin:create": "npm run admin:create --workspace server",
-    "dev:seed": "npm run dev:seed --workspace server"
+    "test:e2e": "playwright test"
   },
   "overrides": {
     "csstype": "3.2.3"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.1"
+    "@playwright/test": "^1.65.1",
+    "wrangler": "^4.45.0"
   }
 }

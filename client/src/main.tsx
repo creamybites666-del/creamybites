@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/dm-sans';
 import '@fontsource-variable/fraunces';
 import './styles/index.css';
+import './styles/velvet.css';
+import './styles/tickets.css';
 import App from './App';
 import { PlayerProvider } from './hooks/usePlayer';
 

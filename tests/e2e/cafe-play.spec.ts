@@ -58,7 +58,7 @@ test.describe.serial('café Wi-Fi only play', () => {
     await expect(page.getByLabel('Code from the counter screen')).toHaveCount(0);
     await page.screenshot({ path: 'test-results/screens/flows/cafe-locked-mobile.png', fullPage: true });
     // Direct game file links and the old Play Pass endpoint are refused.
-    expect((await page.request.get('http://localhost:4101/g/game/pkg/index.html')).status()).toBe(403);
+    expect((await page.request.get('/g/game/pkg/index.html')).status()).toBe(403);
     expect((await page.request.post('/api/play/pass', { data: { code: 'ABC234' }, headers: { Origin: 'http://localhost:4100' } })).status()).toBe(404);
 
     // The beacon on the café Wi-Fi checks in…

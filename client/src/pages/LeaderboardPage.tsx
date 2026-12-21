@@ -1,15 +1,16 @@
 import { PlayLink } from '../components/PlayLink';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
-import { Trophy } from 'lucide-react';
+import { Medal, Trophy } from 'lucide-react';
 import { api } from '../services/api';
 import { EmptyState, ErrorState, Skeleton } from '../components/States';
+import { VelvetHero } from '../components/Velvet';
 import { useApi } from '../hooks/useApi';
 import { useDocumentTitle } from '../hooks/useDom';
 import { usePlayer } from '../hooks/usePlayer';
 import { LeaderboardRow, Podium } from '../mobile/LeaderboardRow';
 import type { GameSummary, LeaderboardData, LeaderboardRowData, Period } from '../services/types';
-import { formatScore } from '../utils/format';
+import { formatScore, imageSrc } from '../utils/format';
 
 const PERIODS: { value: Period; label: string }[] = [
   { value: 'daily', label: 'Daily' },
@@ -35,55 +36,59 @@ export default function LeaderboardPage() {
     if (!slug && firstSlug) navigate(`/leaderboard/${firstSlug}?period=${period}`, { replace: true });
   }, [slug, firstSlug, navigate, period]);
 
+  const periodTabs = (
+    <div className="vt-seg" role="tablist" aria-label="Time period">
+      {PERIODS.map((p) => (
+        <button
+          key={p.value}
+          type="button"
+          role="tab"
+          aria-selected={period === p.value}
+          onClick={() => setParams({ period: p.value, ...(levelParam ? { level: levelParam } : {}) }, { replace: true })}
+        >
+          {p.label}
+        </button>
+      ))}
+    </div>
+  );
+
   return (
     <div className="page-container flex flex-col gap-4 pt-4 lg:pt-8">
-      <header>
-        <h1 className="page-title">Leaderboard</h1>
-        <p className="mt-1 text-muted">Friendly competition, one game at a time.</p>
-      </header>
+      <VelvetHero
+        eyebrow="Hall of fame"
+        title="Leaderboard"
+        titleId="lb-title"
+        lede="Friendly competition, one game at a time. Beat the player just above you!"
+      >
+        {listError && !list ? null : !list ? (
+          <Skeleton className="h-12 w-full opacity-20" />
+        ) : scored.length > 0 ? (
+          <>
+            <nav className="vt-scroll" aria-label="Choose a game">
+              {scored.map((g) => (
+                <Link
+                  key={g.slug}
+                  to={`/leaderboard/${g.slug}?period=${period}`}
+                  replace
+                  className="vt-game-chip"
+                  aria-current={g.slug === activeSlug ? 'page' : undefined}
+                >
+                  {g.thumbnail ? <img src={imageSrc(g.thumbnail, 240)} alt="" width={38} height={38} loading="lazy" /> : <span className="vt-chip-thumb" />}
+                  {g.name}
+                </Link>
+              ))}
+            </nav>
+            {periodTabs}
+          </>
+        ) : null}
+      </VelvetHero>
 
       {listError && !list ? (
         <ErrorState error={listError} onRetry={reloadList} />
-      ) : !list ? (
-        <Skeleton className="h-12 w-full" />
-      ) : scored.length === 0 ? (
+      ) : !list ? null : scored.length === 0 ? (
         <EmptyState icon="🏆" title="No leaderboards yet" message="Leaderboards appear once games with scores are available." />
       ) : (
         <>
-          <div>
-            <label htmlFor="lb-game" className="label">
-              Game
-            </label>
-            <select
-              id="lb-game"
-              className="field appearance-none bg-[length:16px] bg-[right_14px_center] bg-no-repeat pr-10"
-              style={{ backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23542B3A' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")" }}
-              value={activeSlug}
-              onChange={(e) => navigate(`/leaderboard/${e.target.value}?period=${period}`, { replace: true })}
-            >
-              {scored.map((g) => (
-                <option key={g.slug} value={g.slug}>
-                  {g.name}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="grid grid-cols-4 gap-1 rounded-full bg-soft-pink p-1" role="tablist" aria-label="Time period">
-            {PERIODS.map((p) => (
-              <button
-                key={p.value}
-                type="button"
-                role="tab"
-                aria-selected={period === p.value}
-                className={`min-h-10 rounded-full text-[13px] font-semibold transition-colors phone:text-[14px] ${
-                  period === p.value ? 'bg-white text-strawberry-ink shadow-sm' : 'text-muted-strong'
-                }`}
-                onClick={() => setParams({ period: p.value, ...(levelParam ? { level: levelParam } : {}) }, { replace: true })}
-              >
-                {p.label}
-              </button>
-            ))}
-          </div>
           {active && active.scoreVariants.length > 0 && (
             <div className="scroll-row" role="group" aria-label="Level">
               {active.scoreVariants.map((v, i) => {
@@ -158,15 +163,16 @@ function Board({ game, period, variant }: { game: GameSummary; period: Period; v
   const meVisible = rows.some((r) => r.isMe);
   return (
     <div className="flex flex-col gap-3">
+      {rows.length > 0 && <Podium rows={rows.slice(0, 3)} scoreFormat={game.scoreFormat} />}
       {data.me && !meVisible && (
-        <p className="card flex items-center justify-between gap-3 bg-blush p-3.5 text-[14px]">
-          <span>
+        <p className="vt-me text-[14px]">
+          <Medal size={20} className="flex-none text-[#f4cf7a]" aria-hidden="true" />
+          <span className="flex-1">
             Your rank: <strong>#{data.me.rank}</strong>
           </span>
-          <strong>{formatScore(data.me.score, game.scoreFormat)}</strong>
+          <strong className="text-[16px] tabular-nums">{formatScore(data.me.score, game.scoreFormat)}</strong>
         </p>
       )}
-      {rows.length >= 3 && <Podium rows={rows.slice(0, 3)} scoreFormat={game.scoreFormat} />}
       <section className="card overflow-hidden" aria-label={`${game.name} ${variantLabel ? `${variantLabel} ` : ''}${period} leaderboard`}>
         <div className="flex items-center justify-between border-b border-soft-pink px-3 py-2.5 text-[12px] font-semibold tracking-wide text-muted-strong uppercase phone:px-4">
           <span>Rank · Player</span>

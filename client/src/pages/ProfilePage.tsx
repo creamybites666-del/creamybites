@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { Gamepad2, Info, Pencil, Target, Trash2, Trophy } from 'lucide-react';
+import { Gamepad2, Heart, Info, Pencil, Target, Trash2, Trophy } from 'lucide-react';
 import { Avatar } from '../components/Avatar';
 import { ResponsiveImage } from '../components/ResponsiveImage';
 import { ConfirmDialog, ResponsiveModal } from '../components/ResponsiveModal';
@@ -11,7 +11,7 @@ import { usePlayer } from '../hooks/usePlayer';
 import { PlayerNameForm } from '../mobile/PlayerForm';
 import { errorMessage } from '../services/api';
 import type { ProfileData } from '../services/types';
-import { formatScore, relativeTime } from '../utils/format';
+import { formatDate, formatScore, relativeTime } from '../utils/format';
 
 export default function ProfilePage() {
   useDocumentTitle('Your profile');
@@ -69,36 +69,50 @@ function Profile() {
 
   return (
     <div className="page-container flex flex-col gap-5 pt-4 lg:pt-8">
-      <section className="card flex items-center gap-4 p-4 phone:p-5" aria-label="Player">
-        <Avatar avatar={player!.avatar} size="xl" />
-        <div className="min-w-0 flex-1">
-          <h1 className="truncate font-display text-2xl font-semibold">{player!.nickname}</h1>
-          <p className="text-[14px] text-muted">Guest player</p>
+      <section className="vt-member" aria-labelledby="player-name">
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <span className="vt-eyebrow">Player card</span>
+          <button type="button" className="vt-glass-btn" onClick={() => setEditing(true)}>
+            <Pencil size={16} aria-hidden="true" /> <span className="hidden xs:inline">Edit</span>
+            <span className="sr-only xs:hidden">Edit name</span>
+          </button>
         </div>
-        <button type="button" className="btn btn-secondary px-3" onClick={() => setEditing(true)}>
-          <Pencil size={16} aria-hidden="true" /> <span className="hidden xs:inline">Edit</span>
-          <span className="sr-only xs:hidden">Edit name</span>
-        </button>
+        <div className="flex items-center gap-4">
+          <span className="vt-member-avatar">
+            <Avatar avatar={player!.avatar} size="xl" className="ring-0 shadow-none" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h1 id="player-name" className="vt-member-name [overflow-wrap:anywhere]">
+              {player!.nickname}
+            </h1>
+            <p className="mt-0.5 text-[13.5px] text-[#fff0f5]/75">
+              Guest player{player!.createdAt ? ` · since ${formatDate(player!.createdAt)}` : ''}
+            </p>
+          </div>
+        </div>
+        <ul className="vt-stats" aria-label="Statistics">
+          {stats.map((s) => (
+            <li key={s.label}>
+              <s.icon size={16} className="text-[#f4cf7a]/80" aria-hidden="true" />
+              <span className="vt-stat-value">{loading && !data ? '–' : s.value}</span>
+              <span className="vt-stat-label">{s.label}</span>
+            </li>
+          ))}
+        </ul>
       </section>
-
-      <ul className="grid grid-cols-3 gap-2 phone:gap-3" aria-label="Statistics">
-        {stats.map((s) => (
-          <li key={s.label} className="card flex flex-col items-center gap-0.5 px-2 py-3 text-center">
-            <s.icon size={18} className="text-strawberry-ink" aria-hidden="true" />
-            <span className="text-xl font-bold tabular-nums">{loading && !data ? '–' : s.value}</span>
-            <span className="text-[12px] leading-tight text-muted">{s.label}</span>
-          </li>
-        ))}
-      </ul>
 
       {!!error && !data && <ErrorState error={error} onRetry={reload} />}
 
       {data?.favouriteGame && (
         <section aria-labelledby="fav-heading">
           <SectionHeader id="fav-heading" title="Favourite game" />
-          <Link to={`/games/${data.favouriteGame.slug}`} className="card flex items-center gap-3 overflow-hidden pr-4">
-            <ResponsiveImage image={data.favouriteGame.thumbnail} alt="" sizes="112px" className="w-28 flex-none rounded-none" />
-            <span className="min-w-0 flex-1 truncate font-semibold">{data.favouriteGame.name}</span>
+          <Link to={`/games/${data.favouriteGame.slug}`} className="vt-trophy max-w-md">
+            <ResponsiveImage image={data.favouriteGame.thumbnail} alt="" sizes="96px" className="w-24 flex-none rounded-2xl" />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[16px] font-bold">{data.favouriteGame.name}</span>
+              <span className="text-[13px] text-muted">Your most played game</span>
+            </span>
+            <Heart size={18} className="flex-none text-strawberry" fill="currentColor" aria-hidden="true" />
           </Link>
         </section>
       )}
@@ -106,43 +120,66 @@ function Profile() {
       <section aria-labelledby="pb-heading">
         <SectionHeader id="pb-heading" title="Personal bests" />
         {data && data.personalBests.length > 0 ? (
-          <ul className="card divide-y divide-soft-pink overflow-hidden" data-testid="personal-bests">
+          <ul className="vt-trophies" data-testid="personal-bests">
             {data.personalBests.map((pb) => (
               <li key={`${pb.game.id}-${pb.variant ?? ''}`}>
-                <Link to={`/leaderboard/${pb.game.slug}${pb.variant ? `?level=${encodeURIComponent(pb.variant)}` : ''}`} className="flex min-h-14 items-center gap-3 px-4 py-2 hover:bg-blush">
-                  <Trophy size={18} className="flex-none text-gold" aria-hidden="true" />
-                  <span className="min-w-0 flex-1 truncate font-semibold">
-                    {pb.game.name}
-                    {pb.variantLabel && <span className="badge ml-1.5 align-middle">{pb.variantLabel}</span>}
+                <Link to={`/leaderboard/${pb.game.slug}${pb.variant ? `?level=${encodeURIComponent(pb.variant)}` : ''}`} className="vt-trophy">
+                  <span className="vt-trophy-thumb">
+                    <ResponsiveImage image={pb.game.thumbnail} alt="" sizes="64px" aspect="1 / 1" />
+                    <span className="vt-trophy-cup" aria-hidden="true">
+                      <Trophy size={13} />
+                    </span>
                   </span>
-                  <span className="font-bold tabular-nums">{formatScore(pb.score, pb.game.scoreFormat)}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[15px] font-bold">{pb.game.name}</span>
+                    {pb.variantLabel && <span className="badge mt-0.5">{pb.variantLabel}</span>}
+                  </span>
+                  <span className="vt-trophy-score">{formatScore(pb.score, pb.game.scoreFormat)}</span>
                 </Link>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="card p-4 text-[14px] text-muted">{loading ? 'Loading…' : 'Play a game with scores to set your first personal best.'}</p>
+          <div className="card flex items-center gap-3 p-4">
+            <span className="flex h-11 w-11 flex-none items-center justify-center rounded-2xl bg-[#fff3d6] text-[#c8973f]" aria-hidden="true">
+              <Trophy size={20} />
+            </span>
+            <p className="text-[14px] text-muted">{loading ? 'Loading…' : 'Play a game with scores to put your first trophy on the shelf.'}</p>
+          </div>
         )}
       </section>
 
       <section aria-labelledby="recent-heading">
         <SectionHeader id="recent-heading" title="Recent games" />
         {data && data.recent.length > 0 ? (
-          <ul className="card divide-y divide-soft-pink overflow-hidden">
+          <ul className="card vt-timeline overflow-hidden">
             {data.recent.map((r, i) => (
-              <li key={i} className="flex min-h-14 items-center gap-3 px-4 py-2">
+              <li key={i}>
+                <span className="vt-timeline-thumb">
+                  <ResponsiveImage image={r.game.thumbnail} alt="" sizes="52px" aspect="1 / 1" />
+                </span>
                 <div className="min-w-0 flex-1">
                   <Link to={`/games/${r.game.slug}`} className="block truncate font-semibold hover:text-strawberry-ink">
                     {r.game.name}
                   </Link>
                   <p className="text-[12px] text-muted">{relativeTime(r.startedAt)}</p>
                 </div>
-                {r.bestScore !== null && <span className="font-semibold tabular-nums">{formatScore(r.bestScore, r.game.scoreFormat)}</span>}
+                {r.bestScore !== null && <span className="font-bold text-strawberry-ink tabular-nums">{formatScore(r.bestScore, r.game.scoreFormat)}</span>}
               </li>
             ))}
           </ul>
         ) : (
-          <p className="card p-4 text-[14px] text-muted">{loading ? 'Loading…' : 'Your recent games will show up here.'}</p>
+          <div className="card flex items-center gap-3 p-4">
+            <span className="flex h-11 w-11 flex-none items-center justify-center rounded-2xl bg-soft-pink text-strawberry-ink" aria-hidden="true">
+              <Gamepad2 size={20} />
+            </span>
+            <p className="flex-1 text-[14px] text-muted">{loading ? 'Loading…' : 'Your recent games will show up here.'}</p>
+            {!loading && (
+              <Link to="/games" className="btn btn-primary flex-none px-4">
+                Play
+              </Link>
+            )}
+          </div>
         )}
       </section>
 

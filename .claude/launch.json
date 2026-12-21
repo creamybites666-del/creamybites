@@ -2,39 +2,27 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "api-seeded",
+      "name": "worker-seeded",
       "runtimeExecutable": "npm",
-      "runtimeArgs": [
-        "run",
-        "dev:seed",
-        "--workspace",
-        "server"
-      ],
+      "runtimeArgs": ["run", "dev:seed"],
+      "port": 4000
+    },
+    {
+      "name": "worker",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev"],
       "port": 4000
     },
     {
       "name": "web",
       "runtimeExecutable": "npm",
-      "runtimeArgs": [
-        "run",
-        "dev",
-        "--workspace",
-        "client"
-      ],
+      "runtimeArgs": ["run", "dev", "--workspace", "client"],
       "port": 5173
     },
     {
       "name": "cloudflare",
       "runtimeExecutable": "npx",
-      "runtimeArgs": [
-        "--yes",
-        "wrangler@4",
-        "dev",
-        "--port",
-        "8787",
-        "--var",
-        "GAMES_ORIGIN:http://localhost:5173"
-      ],
+      "runtimeArgs": ["wrangler", "dev", "--port", "8787"],
       "port": 8787
     }
   ]

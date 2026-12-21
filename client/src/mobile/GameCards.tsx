@@ -7,6 +7,7 @@ import { categoryLabel, cx } from '../utils/format';
 
 const GRID_SIZES = '(min-width: 1024px) 260px, (min-width: 600px) 30vw, 44vw';
 const plays = new Intl.NumberFormat('en-IN', { notation: 'compact' });
+const TICKET_SIZES = '(min-width: 1100px) 300px, (min-width: 720px) 30vw, 46vw';
 
 /** Small status ribbon: NEW (published in the last 14 days) or Popular (top plays). */
 export function GameBadge({ game, popular }: { game: GameSummary; popular?: boolean }) {
@@ -131,12 +132,67 @@ export function popularIds(games: GameSummary[], count = 2) {
   );
 }
 
-export function GameGrid({ games, priorityCount = 2 }: { games: GameSummary[]; priorityCount?: number }) {
+/** Premium ticket card: gold-foil edge, artwork with a light sweep, perforated stub and a "coin" Play button. */
+export function TicketCard({ game, number, index = 0, priority = false, popular = false, sizes = TICKET_SIZES }: { game: GameSummary; number?: number; index?: number; priority?: boolean; popular?: boolean; sizes?: string }) {
+  const tilt = (e: React.PointerEvent<HTMLElement>) => {
+    if (e.pointerType !== 'mouse' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width - 0.5;
+    const y = (e.clientY - r.top) / r.height - 0.5;
+    e.currentTarget.style.setProperty('--ry', `${(x * 7).toFixed(2)}deg`);
+    e.currentTarget.style.setProperty('--rx', `${(-y * 7).toFixed(2)}deg`);
+  };
+  const reset = (e: React.PointerEvent<HTMLElement>) => {
+    e.currentTarget.style.removeProperty('--rx');
+    e.currentTarget.style.removeProperty('--ry');
+  };
+  return (
+    <article className="lg-ticket anim-rise" style={{ '--i': Math.min(index, 8) } as React.CSSProperties} onPointerMove={tilt} onPointerLeave={reset} data-testid="game-card">
+      <div className="lg-ticket-inner">
+        <div className="lg-ticket-art">
+          <ResponsiveImage image={game.thumbnail} alt="" sizes={sizes} priority={priority} className="w-full" />
+          {number != null && (
+            <span className="lg-no" aria-hidden="true">
+              No. {String(number).padStart(2, '0')}
+            </span>
+          )}
+          {game.isNew ? (
+            <span className="lg-flag is-new">
+              <Sparkles size={11} aria-hidden="true" /> New
+            </span>
+          ) : popular ? (
+            <span className="lg-flag is-hot">Popular</span>
+          ) : null}
+        </div>
+        <div className="lg-ticket-body">
+          <span className="lg-cat">{categoryLabel(game.category)}</span>
+          <h3>
+            <Link to={`/games/${game.slug}`} viewTransition>
+              {game.name}
+            </Link>
+          </h3>
+          {game.shortDescription && <p>{game.shortDescription}</p>}
+        </div>
+        <div className="lg-stub">
+          <span className="lg-plays">{game.playCount > 0 ? `${plays.format(game.playCount)} plays` : game.mobileSupport === 'desktop-only' ? 'Best on desktop' : 'Free in the café'}</span>
+          <PlayLink game={game} className="lg-coin" aria-label={`Play ${game.name} now`}>
+            <span aria-hidden="true">
+              <Play size={13} fill="currentColor" />
+            </span>
+            Play
+          </PlayLink>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+export function GameGrid({ games, priorityCount = 2, numbered = false, className }: { games: GameSummary[]; priorityCount?: number; numbered?: boolean; className?: string }) {
   const popular = popularIds(games);
   return (
-    <div className="game-grid">
+    <div className={cx('lg-tickets', className)}>
       {games.map((g, i) => (
-        <MobileGameCard key={g.id} game={g} index={i} priority={i < priorityCount} popular={popular.has(g.id)} />
+        <TicketCard key={g.id} game={g} index={i} number={numbered ? i + 1 : undefined} priority={i < priorityCount} popular={popular.has(g.id)} />
       ))}
     </div>
   );
@@ -145,19 +201,16 @@ export function GameGrid({ games, priorityCount = 2 }: { games: GameSummary[]; p
 /** Compact card for "recently played" / "continue playing" rows — goes straight to the game. */
 export function MiniGameCard({ game, index = 0 }: { game: GameSummary; index?: number }) {
   return (
-    <PlayLink
-      game={game}
-      className="card lift anim-rise group relative flex w-36 flex-none snap-start flex-col overflow-hidden p-2"
-      style={{ '--i': index } as React.CSSProperties}
-      aria-label={`Continue playing ${game.name}`}
-    >
-      <div className="relative overflow-hidden rounded-xl">
-        <ResponsiveImage image={game.thumbnail} alt="" sizes="144px" className="w-full" />
-        <span className="absolute right-1.5 bottom-1.5 flex h-8 w-8 items-center justify-center rounded-full bg-white/95 text-strawberry-ink shadow transition-transform group-hover:scale-110" aria-hidden="true">
-          <Play size={14} fill="currentColor" />
+    <PlayLink game={game} className="vt-mini anim-rise group" style={{ '--i': index } as React.CSSProperties} aria-label={`Continue playing ${game.name}`}>
+      <span className="vt-mini-inner">
+        <span className="relative block overflow-hidden rounded-xl">
+          <ResponsiveImage image={game.thumbnail} alt="" sizes="152px" className="w-full transition-transform duration-500 group-hover:scale-105" />
+          <span className="vt-mini-coin transition-transform group-hover:scale-110" aria-hidden="true">
+            <Play size={14} fill="currentColor" />
+          </span>
         </span>
-      </div>
-      <span className="truncate px-1 pt-1.5 text-[14px] font-semibold">{game.name}</span>
+        <span className="truncate px-1 pt-1.5 font-display text-[15px] font-bold">{game.name}</span>
+      </span>
     </PlayLink>
   );
 }

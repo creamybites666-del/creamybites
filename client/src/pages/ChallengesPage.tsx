@@ -1,4 +1,6 @@
+import { Link } from 'react-router';
 import { EmptyState, ErrorState, Skeleton } from '../components/States';
+import { ProgressRing, VelvetHero } from '../components/Velvet';
 import { useApi } from '../hooks/useApi';
 import { useDocumentTitle } from '../hooks/useDom';
 import { usePlayer } from '../hooks/usePlayer';
@@ -15,12 +17,30 @@ export default function ChallengesPage() {
 
   return (
     <div className="page-container flex flex-col gap-4 pt-4 lg:pt-8">
-      <header>
-        <h1 className="page-title">Challenges</h1>
-        <p className="mt-1 text-muted">Little goals for extra fun — just for the joy of it.</p>
-      </header>
+      <VelvetHero eyebrow="Just for fun" title="Challenges" titleId="ch-title" lede="Little goals for extra fun — just for the joy of it. No prizes, just bragging rights.">
+        {challenges.length > 0 && (
+          <div className="vt-summary">
+            <ProgressRing value={done.length} max={challenges.length} size={58} stroke={6}>
+              {done.length}/{challenges.length}
+            </ProgressRing>
+            <div className="min-w-0">
+              <p className="font-display text-[19px] leading-tight font-semibold text-[#fff7ea]">
+                {done.length === challenges.length ? 'All done — sweet!' : `${open.length} to go`}
+              </p>
+              <p className="text-[13px] text-[#fff0f5]/75">
+                {done.length} of {challenges.length} {challenges.length === 1 ? 'challenge' : 'challenges'} completed
+              </p>
+            </div>
+          </div>
+        )}
+      </VelvetHero>
       {!player && (
-        <p className="card bg-blush p-3.5 text-[14px] text-muted-strong">Add your player name on the home page to track your progress.</p>
+        <p className="card bg-blush p-3.5 text-[14px] text-muted-strong">
+          <Link to="/profile" className="font-semibold text-strawberry-ink underline-offset-2 hover:underline">
+            Add your player name
+          </Link>{' '}
+          to track your progress.
+        </p>
       )}
       {error && !data ? (
         <ErrorState error={error} onRetry={reload} />

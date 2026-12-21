@@ -9,7 +9,7 @@ import { revealOnFocus, useDocumentTitle } from '../hooks/useDom';
 import { usePlayAccess } from '../hooks/usePlayAccess';
 import { usePlayer } from '../hooks/usePlayer';
 import { useSiteConfig } from '../hooks/useSiteConfig';
-import { MiniGameCard, popularIds } from '../mobile/GameCards';
+import { MiniGameCard, TicketCard, popularIds } from '../mobile/GameCards';
 import type { GameSummary, ProfileData } from '../services/types';
 import { categoryLabel, cx } from '../utils/format';
 import './games/lounge.css';
@@ -142,7 +142,7 @@ export default function GamesPage() {
               {filtered.length ? (
                 <div className="lg-tickets">
                   {filtered.map((g, i) => (
-                    <Ticket key={g.id} game={g} number={all.indexOf(g) + 1} index={i} priority={i < 2} popular={popular.has(g.id)} />
+                    <TicketCard key={g.id} game={g} number={all.indexOf(g) + 1} index={i} priority={i < 2} popular={popular.has(g.id)} />
                   ))}
                 </div>
               ) : (
@@ -254,54 +254,3 @@ function WifiStatus() {
 }
 
 /** Ticket-stub game card: gilded edge, numbered artwork and a coin-style Play button. */
-function Ticket({ game, number, index, priority, popular }: { game: GameSummary; number: number; index: number; priority: boolean; popular: boolean }) {
-  const tilt = (e: React.PointerEvent<HTMLElement>) => {
-    if (e.pointerType !== 'mouse' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const r = e.currentTarget.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width - 0.5;
-    const y = (e.clientY - r.top) / r.height - 0.5;
-    e.currentTarget.style.setProperty('--ry', `${(x * 7).toFixed(2)}deg`);
-    e.currentTarget.style.setProperty('--rx', `${(-y * 7).toFixed(2)}deg`);
-  };
-  const reset = (e: React.PointerEvent<HTMLElement>) => {
-    e.currentTarget.style.removeProperty('--rx');
-    e.currentTarget.style.removeProperty('--ry');
-  };
-  return (
-    <article className="lg-ticket anim-rise" style={{ '--i': Math.min(index, 8) } as React.CSSProperties} onPointerMove={tilt} onPointerLeave={reset} data-testid="game-card">
-      <div className="lg-ticket-inner">
-        <div className="lg-ticket-art">
-          <ResponsiveImage image={game.thumbnail} alt="" sizes="(min-width: 1100px) 260px, (min-width: 720px) 30vw, 46vw" priority={priority} className="w-full" />
-          <span className="lg-no" aria-hidden="true">
-            No. {String(number).padStart(2, '0')}
-          </span>
-          {game.isNew ? (
-            <span className="lg-flag is-new">
-              <Sparkles size={11} aria-hidden="true" /> New
-            </span>
-          ) : popular ? (
-            <span className="lg-flag is-hot">Popular</span>
-          ) : null}
-        </div>
-        <div className="lg-ticket-body">
-          <span className="lg-cat">{categoryLabel(game.category)}</span>
-          <h3>
-            <Link to={`/games/${game.slug}`} viewTransition>
-              {game.name}
-            </Link>
-          </h3>
-          {game.shortDescription && <p>{game.shortDescription}</p>}
-        </div>
-        <div className="lg-stub">
-          <span className="lg-plays">{game.playCount > 0 ? `${plays.format(game.playCount)} plays` : game.mobileSupport === 'desktop-only' ? 'Best on desktop' : 'Free in the café'}</span>
-          <PlayLink game={game} className="lg-coin" aria-label={`Play ${game.name} now`}>
-            <span aria-hidden="true">
-              <Play size={13} fill="currentColor" />
-            </span>
-            Play
-          </PlayLink>
-        </div>
-      </div>
-    </article>
-  );
-}

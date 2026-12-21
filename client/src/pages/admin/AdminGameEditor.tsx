@@ -8,7 +8,8 @@ import { ResponsiveImage } from '../../components/ResponsiveImage';
 import { ConfirmDialog, ResponsiveModal } from '../../components/ResponsiveModal';
 import { ErrorState, Skeleton } from '../../components/States';
 import { invalidate, useApi } from '../../hooks/useApi';
-import { api, errorMessage, uploadWithProgress } from '../../services/api';
+import { api, errorMessage } from '../../services/api';
+import { imageForm, uploadGamePackage } from '../../services/uploads';
 import type { ImageAsset } from '../../services/types';
 import { CATEGORY_LABELS, cx, formatDateTime } from '../../utils/format';
 import { AdminPage, Field, Notice, StatusPill, Toggle, bytes, useAction } from './adminKit';
@@ -179,10 +180,8 @@ function ThumbnailSection({ game, onChange }: { game: GameData; onChange: () => 
               const file = e.target.files?.[0];
               e.target.value = '';
               if (!file) return;
-              const form = new FormData();
-              form.append('image', file);
               void action.run(async () => {
-                await api.post(`/api/admin/games/${game.id}/thumbnail`, form);
+                await api.post(`/api/admin/games/${game.id}/thumbnail`, await imageForm(file, 'games', game.name));
                 invalidate('/api/games', '/api/home');
                 onChange();
               }, 'Thumbnail updated.');
@@ -204,7 +203,7 @@ function PackagesSection({ game, packages, onChange }: { game: GameData; package
   const [file, setFile] = useState<File | null>(null);
   const [label, setLabel] = useState('');
   const [progress, setProgress] = useState<number | null>(null);
-  const [phase, setPhase] = useState<'idle' | 'uploading' | 'validating'>('idle');
+  const [phase, setPhase] = useState<'idle' | 'reading' | 'uploading' | 'validating'>('idle');
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const abort = useRef<AbortController | null>(null);
@@ -216,19 +215,17 @@ function PackagesSection({ game, packages, onChange }: { game: GameData; package
     if (!file) return;
     setError(null);
     setSuccess(null);
-    setPhase('uploading');
+    setPhase('reading');
     setProgress(0);
     abort.current = new AbortController();
-    const form = new FormData();
-    form.append('label', label);
-    form.append('archive', file);
     try {
-      const r = await uploadWithProgress<{ package: PackageData }>(
-        `/api/admin/games/${game.id}/packages`,
-        form,
-        (f) => {
+      const r = await uploadGamePackage<{ package: PackageData }>(
+        game.id,
+        file,
+        label,
+        (f, step) => {
           setProgress(f);
-          if (f >= 1) setPhase('validating');
+          setPhase(step === 'reading' ? 'reading' : step === 'uploading' ? 'uploading' : 'validating');
         },
         abort.current.signal,
       );
@@ -282,13 +279,13 @@ function PackagesSection({ game, packages, onChange }: { game: GameData; package
         ) : (
           <div className="flex flex-col gap-2" aria-live="polite">
             <div className="flex justify-between text-[13px] font-semibold">
-              <span>{phase === 'uploading' ? 'Uploading…' : 'Validating & extracting…'}</span>
+              <span>{phase === 'reading' ? 'Opening ZIP…' : phase === 'uploading' ? 'Uploading files…' : 'Checking files…'}</span>
               <span>{Math.round((progress ?? 0) * 100)}%</span>
             </div>
             <div className="h-3 overflow-hidden rounded-full bg-soft-pink" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((progress ?? 0) * 100)} aria-label="Upload progress">
               <div className={cx('h-full rounded-full bg-strawberry-ink transition-[width]', phase === 'validating' && 'animate-pulse')} style={{ width: `${(progress ?? 0) * 100}%` }} />
             </div>
-            {phase === 'uploading' && (
+            {(phase === 'uploading' || phase === 'reading') && (
               <button type="button" className="btn btn-ghost self-start" onClick={() => abort.current?.abort()}>
                 <X size={16} aria-hidden="true" /> Cancel upload
               </button>

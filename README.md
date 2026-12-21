@@ -12,43 +12,45 @@ launches and scores them, plus a small bakery showcase (menu, story, find us).
 * Mobile-first UI tested at 13 viewports (320 → 1440 px) plus landscape; bottom navigation on phones,
   top navigation on desktop; safe-area and dynamic-viewport aware.
 * Guest players: nickname + avatar, persistent in the browser, personal bests, history, data deletion.
-* Game library from MongoDB with search, categories, featured game and recently played.
-* Full-screen game player: sandboxed iframe on an isolated origin, versioned postMessage protocol,
+* Game library with search, categories, featured game and recently played.
+* Full-screen game player: sandboxed iframe in an opaque origin, versioned postMessage protocol,
   loading/error states, rotate prompt, optional fullscreen, pause on tab switch, on-screen D-pad.
 * Game-specific daily / weekly / monthly / all-time leaderboards; casual vs server-verified scores.
 * Challenges for fun (no prizes).
-* Admin (works on a phone): secure login, ZIP upload with progress and validation, versioning and
+* Admin (works on a phone): secure login, ZIP upload (opened in the browser) with progress and validation, versioning and
   rollback, signed previews, publish/unpublish, player & score moderation, challenges, analytics,
   bakery menu, brand story/photos, Find Us details, homepage banners, audit log.
 * PWA manifest + service worker (app shell only).
 
-## Cloudflare (games + 3D menu on one domain)
+## Runs on Cloudflare
 
-One Cloudflare Worker serves `/menu` (the 3D & AR menu, from `menu-3d/`) and passes everything
-else, including `/games`, through to the Render game server. Render stays live. Games still play
-only on the café Wi-Fi, and the menu is open to everyone. Setup: [docs/cloudflare.md](docs/cloudflare.md).
+One Cloudflare Worker serves the whole domain: the games site and its API, uploaded game files
+(sandboxed), photos and the 3D & AR menu at `/menu`. Data lives in Cloudflare D1, files in R2.
+It fits the Workers Free plan. Games play only on the café Wi-Fi; the menu is open to everyone.
+Deploy steps: [docs/cloudflare.md](docs/cloudflare.md).
 
-## Quick start (no MongoDB needed)
+## Quick start
 
 ```bash
 npm install
-npm run dev:seed      # API :4000 + isolated game host :4001, in-memory MongoDB with test data
-npm run dev:client    # http://localhost:5173  ·  admin: /admin  (e2e-admin / e2e-password-12345)
+npm run build         # games site + 3D menu → dist/cloudflare
+npm run dev:seed      # the Worker on http://localhost:4000 with in-memory test data
+npm run dev:client    # optional live-reload UI on http://localhost:5173 · admin: /admin (e2e-admin / e2e-password-12345)
 ```
 
 `dev:seed` publishes a few copies of a **protocol test harness** (named “Test Game”) so the UI has
-something to launch — they are not real games. Use `npm run dev:memory` for an empty database
-(create the first admin at `/admin` with the bootstrap token printed in `server/src/dev/memoryServer.ts`).
+something to launch — they are not real games. `npm run dev` keeps data between runs in
+`.local-data/` (create the first admin at `/admin` with the bootstrap token from `.dev.vars`).
 
 ## Commands
 
 | Command | What it does |
 |---|---|
-| `npm run dev:server` / `dev:client` | development servers (real MongoDB via `server/.env`) |
-| `npm run build` / `npm start` | production build / start |
-| `npm test` | server + client unit/integration tests |
+| `npm run dev` / `dev:seed` / `dev:client` | local Worker (saved data / test data) and live-reload UI |
+| `npm run build` | builds everything the Worker serves into `dist/cloudflare` |
+| `npm run deploy` | builds and deploys to Cloudflare (`wrangler deploy`) |
+| `npm test` | Worker API tests + client tests |
 | `npm run test:e2e` | Playwright responsive, flow and performance tests |
-| `npm run admin:create -- <user>` | create or reset an admin |
 
 ## Game packages
 
@@ -59,12 +61,11 @@ and upload `game-packages/dist/burger-tower.zip` in **Admin → Games** using th
 ## Documentation
 
 * [Architecture](docs/architecture.md)
-* [Cloudflare: games + 3D menu on one domain](docs/cloudflare.md)
+* [Deploying on Cloudflare](docs/cloudflare.md)
 * [Mobile design system](docs/mobile-design-system.md)
 * [Game upload guide](docs/game-upload-guide.md) — for the owner
 * [Game integration guide](docs/game-integration-guide.md) + [SDK](docs/sdk/creamy-bites-sdk.js) — for game developers
 * [Security](docs/security.md)
-* [Deployment](docs/deployment.md)
 
 ## Brand
 

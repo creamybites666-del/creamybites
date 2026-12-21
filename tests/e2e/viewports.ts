@@ -26,7 +26,7 @@ export const ROUTES = [
   { name: 'leaderboard', path: '/leaderboard/test-game-1' },
   { name: 'challenges', path: '/challenges' },
   { name: 'profile', path: '/profile' },
-  { name: 'menu', path: '/menu' },
+  // /menu is the 3D & AR menu (its own app), checked in flows.spec.ts.
   { name: 'about', path: '/about' },
   { name: 'visit', path: '/visit' },
 ] as const;

@@ -42,7 +42,7 @@ export function LeaderboardRow({
       className={cx(
         'flex min-h-14 items-center gap-2.5 px-3 py-2 phone:gap-3 phone:px-4',
         index !== undefined && 'anim-rise',
-        row.isMe && 'bg-blush',
+        row.isMe && 'bg-[#fff6e3] shadow-[inset_3px_0_0_#c9a45c]',
         row.rank <= 3 && 'font-semibold',
       )}
       data-testid="leaderboard-row"
@@ -61,28 +61,37 @@ export function LeaderboardRow({
   );
 }
 
-/** Visual top-three podium (2nd · 1st · 3rd). Decorative; the ranked list below stays the accessible source. */
+/**
+ * Top-three podium on a gold-lit stage (2nd · 1st · 3rd) with gold, silver and bronze foil.
+ * Shows from the first score; empty places read "Your spot?". Decorative — the ranked list
+ * below stays the accessible source.
+ */
 export function Podium({ rows, scoreFormat = 'number' }: { rows: LeaderboardRowData[]; scoreFormat?: 'number' | 'time-ms' }) {
-  const [first, second, third] = rows;
-  if (!first || !second || !third) return null;
-  const steps = [
-    { row: second, h: 'h-16 phone:h-20', tone: 'from-[#f1ebee] to-[#e2d6db]', delay: 1 },
-    { row: first, h: 'h-24 phone:h-28', tone: 'from-[#fbe7b5] to-[#f0cf7d]', delay: 0 },
-    { row: third, h: 'h-12 phone:h-14', tone: 'from-[#f8e0d0] to-[#ecc2a6]', delay: 2 },
-  ];
+  if (!rows[0]) return null;
+  const order = [2, 1, 3];
   return (
-    <div className="card-pink grid grid-cols-3 items-end gap-2 overflow-hidden px-3 pt-4 phone:gap-3" aria-hidden="true" data-testid="podium">
-      {steps.map(({ row, h, tone, delay }) => (
-        <div key={row.rank} className="anim-rise flex min-w-0 flex-col items-center" style={{ '--i': delay } as React.CSSProperties}>
-          {row.rank === 1 && <span className="anim-bob -mb-1 text-xl">👑</span>}
-          <Avatar avatar={row.avatar} size={row.rank === 1 ? 'lg' : 'md'} className={row.rank === 1 ? 'ring-2 ring-gold' : ''} />
-          <span className="mt-1 w-full truncate text-center text-[13px] font-bold">{row.nickname}</span>
-          <span className="text-[13px] font-semibold text-strawberry-ink tabular-nums">{formatScore(row.score, scoreFormat)}</span>
-          <div className={cx('mt-1.5 flex w-full items-start justify-center rounded-t-xl bg-gradient-to-b pt-1.5', h, tone)}>
-            <span className="font-display text-xl font-bold text-berry/70">{row.rank}</span>
+    <div className="vt-podium" aria-hidden="true" data-testid="podium">
+      {order.map((rank) => {
+        const row = rows[rank - 1];
+        const isFirst = rank === 1;
+        return (
+          <div key={rank} className={cx('vt-place', !row && 'is-open')} data-rank={rank}>
+            {isFirst && <span className="vt-crown">👑</span>}
+            {row ? (
+              <span className="vt-place-avatar">
+                <Avatar avatar={row.avatar} size={isFirst ? 'lg' : 'md'} className="ring-0 shadow-none" />
+              </span>
+            ) : (
+              <span className="vt-open-seat">?</span>
+            )}
+            <span className="vt-place-name">{row ? row.nickname : 'Your spot?'}</span>
+            <span className="vt-place-score">{row ? formatScore(row.score, scoreFormat) : '—'}</span>
+            <div className="vt-step">
+              <span>{rank}</span>
+            </div>
           </div>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }

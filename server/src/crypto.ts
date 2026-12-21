@@ -38,7 +38,7 @@ export function newId(): string {
 
 export async function sha256(value: string | Uint8Array): Promise<string> {
   const data = typeof value === 'string' ? encoder.encode(value) : value;
-  return hex(new Uint8Array(await crypto.subtle.digest('SHA-256', data as BufferSource)));
+  return hex(new Uint8Array(await crypto.subtle.digest('SHA-256', data as Uint8Array<ArrayBuffer>)));
 }
 
 /** Constant-time string comparison. */
@@ -77,7 +77,7 @@ export const PASSWORD_ITERATIONS = 10_000;
 
 async function pbkdf2(password: string, salt: Uint8Array, iterations: number, bytes: number) {
   const key = await crypto.subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, ['deriveBits']);
-  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: salt as BufferSource, iterations }, key, bytes * 8);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: salt as Uint8Array<ArrayBuffer>, iterations }, key, bytes * 8);
   return new Uint8Array(bits);
 }
 

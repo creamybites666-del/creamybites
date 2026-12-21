@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { CalendarDays, CircleCheck, Hourglass, Target } from 'lucide-react';
 import { CupcakeIllustration } from '../components/Brand';
+import { ProgressRing } from '../components/Velvet';
 import type { ChallengeData } from '../services/types';
 import { cx, formatDate, timeLeft } from '../utils/format';
 
@@ -25,6 +26,7 @@ export function ChallengeCard({ challenge, compact = false }: { challenge: Chall
   const pct = Math.round((Math.min(challenge.progress, challenge.target) / challenge.target) * 100);
   const showRaw = challenge.kind !== 'reach_score';
   const left = useTimeLeft(challenge.endsAt);
+  if (!compact) return <ChallengeTile challenge={challenge} done={done} pct={pct} showRaw={showRaw} left={left} />;
   return (
     <article className={cx('card relative flex flex-1 flex-col gap-3 overflow-hidden p-4', done && 'ring-1 ring-strawberry/40')} data-testid="challenge-card">
       {compact && <CupcakeIllustration className="anim-float pointer-events-none absolute -right-3 -bottom-3 w-28 opacity-90" />}
@@ -71,6 +73,40 @@ export function ChallengeCard({ challenge, compact = false }: { challenge: Chall
           {done ? `Finished ${formatDate(challenge.completedAt!)}` : `Ends ${formatDate(challenge.endsAt)} · ${timeLeft(challenge.endsAt)}`}
         </p>
       )}
+    </article>
+  );
+}
+
+/** Challenges page card: gold progress ring, clear goal and a time-left pill. */
+function ChallengeTile({ challenge, done, pct, showRaw, left }: { challenge: ChallengeData; done: boolean; pct: number; showRaw: boolean; left: string }) {
+  return (
+    <article className={cx('vt-challenge', done && 'is-done')} data-testid="challenge-card">
+      <ProgressRing value={Math.min(challenge.progress, challenge.target)} max={challenge.target} size={76} stroke={8} label={`${challenge.title} progress`}>
+        {done ? <CircleCheck size={28} className="text-[#c8973f]" aria-hidden="true" /> : `${pct}%`}
+      </ProgressRing>
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <h3 className="font-sans text-[17px] leading-snug font-bold">{challenge.title}</h3>
+        {challenge.description && <p className="text-[13.5px] text-muted">{challenge.description}</p>}
+        {challenge.game && (
+          <Link to={`/games/${challenge.game.slug}`} className="w-fit text-[14px] font-semibold text-strawberry-ink underline-offset-2 hover:underline">
+            {challenge.game.name}
+          </Link>
+        )}
+        <p className="text-[14px] font-bold">
+          {done ? 'Completed — well played!' : showRaw ? `${challenge.progress} / ${challenge.target}` : `Goal: ${challenge.target}`}
+        </p>
+        <div className="mt-0.5 flex flex-wrap gap-1.5">
+          {done ? (
+            <span className="vt-pill is-gold">
+              <CalendarDays size={13} aria-hidden="true" /> Finished {formatDate(challenge.completedAt!)}
+            </span>
+          ) : (
+            <span className="vt-pill">
+              <Hourglass size={13} aria-hidden="true" /> {left} · ends {formatDate(challenge.endsAt)}
+            </span>
+          )}
+        </div>
+      </div>
     </article>
   );
 }

@@ -39,10 +39,10 @@ The SDK is optional — you can implement the messages below directly.
 
 | Aspect | Behaviour |
 |---|---|
-| Origin | `GAMES_PUBLIC_ORIGIN` (different from the Creamy Bites origin) |
-| Sandbox | `allow-scripts allow-same-origin allow-pointer-lock` — no popups, no top navigation, no forms |
+| Origin | a unique opaque origin (`null`): files come from the Creamy Bites domain under `/g/…`, sandboxed by CSP |
+| Sandbox | `allow-scripts allow-pointer-lock` — no popups, no top navigation, no forms, no same-origin access |
 | CSP | `default-src 'self'`; inline scripts/styles, `eval`, WASM, `blob:` and `data:` are allowed; **no external network** (`connect-src 'self'`) |
-| Storage | `localStorage`/IndexedDB work, scoped to the games origin |
+| Storage | `localStorage`/IndexedDB are **not** available (opaque origin); Creamy Bites keeps scores and bests |
 | Cookies | none are set by the platform |
 | Framing | only Creamy Bites may frame the game (`frame-ancestors`) |
 
@@ -88,7 +88,7 @@ messages whose `event.source !== window.parent`.
 
 The parent page accepts a message only if **all** of these hold:
 
-1. `event.origin` equals `GAMES_PUBLIC_ORIGIN` exactly;
+1. `event.origin` is the game's opaque origin (`null`);
 2. `event.source` is the game iframe's `contentWindow`;
 3. `cb === 1` and `type` is a known game→parent type;
 4. `nonce` and `sessionId` match the active launch;

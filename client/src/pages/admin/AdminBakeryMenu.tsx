@@ -5,6 +5,7 @@ import { ConfirmDialog, ResponsiveModal } from '../../components/ResponsiveModal
 import { EmptyState, ErrorState, Skeleton } from '../../components/States';
 import { invalidate, useApi } from '../../hooks/useApi';
 import { api } from '../../services/api';
+import { imageForm } from '../../services/uploads';
 import type { ImageAsset } from '../../services/types';
 import { formatPrice } from '../../utils/format';
 import { AdminPage, Field, Notice, StatusPill, Toggle, useAction } from './adminKit';
@@ -163,10 +164,8 @@ export default function AdminBakeryMenu() {
                     const f = e.target.files?.[0];
                     e.target.value = '';
                     if (!f) return;
-                    const form = new FormData();
-                    form.append('image', f);
                     void action.run(async () => {
-                      await api.post(`/api/admin/menu/items/${item.id}/image`, form);
+                      await api.post(`/api/admin/menu/items/${item.id}/image`, await imageForm(f, 'menu', item.name));
                       refresh();
                     });
                   }}

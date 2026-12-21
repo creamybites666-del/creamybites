@@ -1,13 +1,12 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const PORT = 4100;
-const GAMES_PORT = 4101;
 export const BASE_URL = `http://localhost:${PORT}`;
 
 /**
- * End-to-end + responsive tests. The client is built for production and served by the API server
- * (same origin, like production); games are served from a separate origin on GAMES_PORT.
- * Data lives in an in-memory MongoDB seeded with protocol test-harness games (not real games).
+ * End-to-end + responsive tests against the real Cloudflare Worker (cloudflare/worker.mjs) running
+ * in Node with local stand-ins for D1, R2 and static assets (server/src/dev). The site is built for
+ * production first. Data is in memory, seeded with protocol test-harness games (not real games).
  */
 export default defineConfig({
   testDir: './tests/e2e',
@@ -29,18 +28,13 @@ export default defineConfig({
     { name: 'cafe', testMatch: /cafe-play\.spec/, dependencies: ['site'] },
   ],
   webServer: {
-    command: 'npm run build --workspace client && npm run dev:seed --workspace server',
+    command: 'npm run build && npm run dev:seed',
     url: `${BASE_URL}/api/health`,
     timeout: 240_000,
     reuseExistingServer: false,
     stdout: 'pipe',
     env: {
       PORT: String(PORT),
-      GAMES_PORT: String(GAMES_PORT),
-      APP_ORIGIN: BASE_URL,
-      API_ORIGIN: BASE_URL,
-      GAMES_PUBLIC_ORIGIN: `http://localhost:${GAMES_PORT}`,
-      CLIENT_DIST_PATH: '../client/dist',
       SESSION_SECRET: 'e2e-session-secret-e2e-session-secret-1234',
       ADMIN_PASSWORD: 'e2e-password-12345',
     },

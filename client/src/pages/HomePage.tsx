@@ -12,7 +12,7 @@ import { celebrate } from '../games/celebrate';
 import { useApi } from '../hooks/useApi';
 import { usePlayer } from '../hooks/usePlayer';
 import { ChallengeCard } from '../mobile/ChallengeCard';
-import { GameGrid, GameTile, MiniGameCard } from '../mobile/GameCards';
+import { GameGrid, MiniGameCard } from '../mobile/GameCards';
 import { LeaderboardRow } from '../mobile/LeaderboardRow';
 import { PlayerNameForm } from '../mobile/PlayerForm';
 import { SpotlightCarousel } from '../mobile/SpotlightCarousel';
@@ -107,14 +107,7 @@ export default function HomePage() {
                 </Link>
               </div>
               <CategoryPicks games={data.games} />
-              <div className="lg:hidden">
-                <GameGrid games={gridGames} priorityCount={0} />
-              </div>
-              <div className="games-desktop-panel hidden lg:grid lg:grid-cols-3 lg:gap-3 xl:grid-cols-6">
-                {gridGames.map((g, i) => (
-                  <GameTile key={g.id} game={g} index={i} />
-                ))}
-              </div>
+              <GameGrid games={gridGames} priorityCount={0} numbered className="is-shelf" />
             </div>
           </div>
         ) : null}
@@ -154,8 +147,9 @@ export default function HomePage() {
                   Full Board <ArrowRight size={15} aria-hidden="true" />
                 </Link>
               </div>
-              <div className="card flex-1 overflow-hidden">
-                <p className="border-b border-soft-pink px-4 py-2 text-[12px] font-semibold text-muted-strong">
+              <div className="vt-board flex-1"><div className="vt-board-inner">
+                <p className="vt-board-band">
+                  <Trophy size={14} aria-hidden="true" />
                   {data.leaderboard.game.name}
                   {data.leaderboard.variant
                     ? ` · ${data.leaderboard.game.scoreVariants.find((v) => v.id === data.leaderboard!.variant)?.label ?? ''}`
@@ -176,7 +170,7 @@ export default function HomePage() {
                     <p className="text-[14px] text-muted">No scores yet this week — be the first!</p>
                   </div>
                 )}
-              </div>
+              </div></div>
             </section>
           )}
           <ExploreSection instagramUrl={data.instagramUrl} className="reveal md:col-span-2 lg:col-span-1" />
@@ -294,16 +288,16 @@ function PlayerSection() {
   if (loading) return <Skeleton className="h-36 w-full rounded-[22px]" />;
   if (player) {
     return (
-      <section ref={cardRef} className={`player-card-glass flex items-center gap-3 p-4 ${justJoined ? 'anim-pop' : ''}`} aria-label="Your player">
-        <span className={justJoined ? 'anim-pop' : ''}>
-          <Avatar avatar={player.avatar} size="lg" />
+      <section ref={cardRef} className={`vt-pass ${justJoined ? 'anim-pop' : ''}`} aria-label="Your player">
+        <span className={`vt-member-avatar vt-pass-avatar ${justJoined ? 'anim-pop' : ''}`}>
+          <Avatar avatar={player.avatar} size="lg" className="ring-0 shadow-none" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[12px] font-semibold uppercase tracking-wider text-muted">{justJoined ? 'Welcome to the cafe 🎉' : 'Playing as'}</p>
-          <p className="truncate font-display text-xl font-semibold">{player.nickname}</p>
-          <p className="text-[13px] text-muted-strong">Ready for a sweet high score?</p>
+          <p className="vt-pass-label">{justJoined ? 'Welcome to the cafe 🎉' : 'Playing as'}</p>
+          <p className="vt-pass-name">{player.nickname}</p>
+          <p className="vt-pass-sub">Ready for a sweet high score?</p>
         </div>
-        <Link to="/profile" viewTransition className="icon-btn border border-light-pink" aria-label="Change your name or avatar">
+        <Link to="/profile" viewTransition className="vt-glass-btn flex-none p-0" aria-label="Change your name or avatar">
           <Pencil size={18} aria-hidden="true" />
         </Link>
       </section>
@@ -356,7 +350,7 @@ function CategoryPicks({ games }: { games: GameSummary[] }) {
           key={c}
           to={`/games?category=${c}`}
           viewTransition
-          className="chip anim-rise anim-wiggle gap-1.5 bg-white/90 shadow-sm"
+          className="vt-cat-chip anim-rise"
           style={{ '--i': i } as React.CSSProperties}
         >
           <span aria-hidden="true">{CATEGORY_EMOJI[c] ?? '🎮'}</span> {categoryLabel(c)}

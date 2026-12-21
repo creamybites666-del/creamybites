@@ -1,46 +1,24 @@
 {
   "name": "@creamy-bites/server",
   "version": "1.0.0",
-  "description": "Creamy Bites API and isolated game host",
+  "description": "Creamy Bites games API and game file host (Cloudflare Worker)",
   "scripts": {
-    "dev": "tsx watch --clear-screen=false src/index.ts",
-    "dev:memory": "tsx src/dev/memoryServer.ts",
-    "build": "tsc -p tsconfig.build.json",
-    "start": "node dist/index.js",
+    "dev": "tsx watch --clear-screen=false src/dev/local.ts",
+    "dev:seed": "tsx src/dev/local.ts --seed",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "admin:create": "tsx src/scripts/createAdmin.ts",
-    "dev:seed": "tsx src/dev/memoryServer.ts --seed"
+    "test": "vitest run"
   },
   "type": "module",
   "dependencies": {
-    "compression": "^1.8.2",
-    "cookie-parser": "^1.4.7",
-    "dotenv": "^18.0.10",
-    "express": "^5.3.0",
-    "express-rate-limit": "^8.7.4",
-    "helmet": "^8.3.0",
-    "mongoose": "^9.12.2",
-    "multer": "^2.5.0",
-    "sharp": "^0.35.5",
-    "yauzl": "^3.4.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/compression": "^1.8.1",
-    "@types/cookie-parser": "^1.4.10",
-    "@types/express": "^5.0.6",
-    "@types/multer": "^2.3.0",
     "@types/node": "^26.6.6",
-    "@types/supertest": "^7.2.1",
-    "@types/yauzl": "^3.4.0",
-    "@types/yazl": "^3.3.1",
-    "mongodb-memory-server": "^11.3.0",
-    "supertest": "^7.3.2",
+    "fflate": "^0.8.2",
+    "sharp": "^0.35.5",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.0",
-    "yazl": "^3.3.1"
+    "vitest": "^5.1.0"
   },
   "private": true
 }

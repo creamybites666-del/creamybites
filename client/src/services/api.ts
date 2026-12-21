@@ -51,30 +51,6 @@ export const api = {
   delete: <T>(url: string) => request<T>('DELETE', url),
 };
 
-/** Multipart upload with progress (fetch has no upload progress events). */
-export function uploadWithProgress<T>(url: string, form: FormData, onProgress?: (fraction: number) => void, signal?: AbortSignal): Promise<T> {
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open('POST', url);
-    xhr.withCredentials = true;
-    xhr.setRequestHeader('Accept', 'application/json');
-    xhr.upload.onprogress = (e) => {
-      if (e.lengthComputable) onProgress?.(e.loaded / e.total);
-    };
-    xhr.onload = () => {
-      const data = safeJson(xhr.responseText) as Record<string, unknown> | null;
-      if (xhr.status >= 200 && xhr.status < 300) resolve(data as T);
-      else
-        reject(
-          new ApiError(xhr.status, String(data?.error ?? 'error'), String(data?.message ?? 'Upload failed. Please try again.')),
-        );
-    };
-    xhr.onerror = () => reject(new ApiError(0, 'network', 'Upload failed — check your connection.'));
-    xhr.onabort = () => reject(new ApiError(0, 'aborted', 'Upload cancelled.'));
-    signal?.addEventListener('abort', () => xhr.abort());
-    xhr.send(form);
-  });
-}
 
 export function errorMessage(err: unknown): string {
   if (err instanceof ApiError) return err.message;

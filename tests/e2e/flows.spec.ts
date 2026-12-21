@@ -104,11 +104,13 @@ test('games never open new tabs or navigate the site', async ({ page, context })
   await page.goto('/play/test-game-1');
   await skipFullscreenOffer(page);
   const sandbox = await page.getByTestId('game-frame').getAttribute('sandbox');
-  expect(sandbox).toBe('allow-scripts allow-same-origin allow-pointer-lock');
+  // Same domain, but the game runs in an opaque origin (no allow-same-origin + CSP sandbox).
+  expect(sandbox).toBe('allow-scripts allow-pointer-lock');
   expect(sandbox).not.toContain('allow-popups');
   expect(sandbox).not.toContain('allow-top-navigation');
   const src = await page.getByTestId('game-frame').getAttribute('src');
-  expect(new URL(src!).origin).not.toBe(new URL(page.url()).origin);
+  const file = await page.request.get(src!);
+  expect(file.headers()['content-security-policy']).toContain('sandbox allow-scripts allow-pointer-lock');
   expect(context.pages()).toHaveLength(1);
 });
 
@@ -124,10 +126,13 @@ test('the nickname field stays visible when focused on a short phone', async ({ 
   expect(box.y + box.height).toBeLessThanOrEqual(640 - 64);
 });
 
+test('the Menu link opens the 3D menu on the same domain', async ({ page }) => {
+  await page.goto('/menu?dish=1');
+  await expect(page).toHaveURL(/\/menu\?dish=1$/);
+  expect(await page.locator('script[src*="/menu/viewer/"]').count()).toBeGreaterThan(0);
+});
+
 test('bakery pages load and link to Instagram safely', async ({ page }) => {
-  await page.goto('/menu');
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await expectNoHorizontalOverflow(page);
   await page.goto('/visit');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expectNoHorizontalOverflow(page);

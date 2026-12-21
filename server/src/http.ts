@@ -65,13 +65,13 @@ export interface Ctx {
 
 const JSON_LIMIT = 100 * 1024;
 
-export async function readJson(req: Request): Promise<unknown> {
+export async function readJson(req: Request, limit = JSON_LIMIT): Promise<unknown> {
   const type = (req.headers.get('content-type') ?? '').split(';')[0]!.trim().toLowerCase();
   if (type !== 'application/json' && !type.endsWith('+json')) return undefined;
   const declared = Number(req.headers.get('content-length') ?? 0);
-  if (declared > JSON_LIMIT) throw new HttpError(413, 'payload_too_large', 'Request body too large.');
+  if (declared > limit) throw new HttpError(413, 'payload_too_large', 'Request body too large.');
   const text = await req.text();
-  if (text.length > JSON_LIMIT) throw new HttpError(413, 'payload_too_large', 'Request body too large.');
+  if (text.length > limit) throw new HttpError(413, 'payload_too_large', 'Request body too large.');
   if (!text) return undefined;
   try {
     return JSON.parse(text);
@@ -194,6 +194,11 @@ export class Router {
         if (seg.startsWith(':')) {
           keys.push(seg.slice(1));
           return '([^/]+)';
+        }
+        // "*name" (last segment only) matches the rest of the path, slashes included.
+        if (seg.startsWith('*')) {
+          keys.push(seg.slice(1));
+          return '(.+)';
         }
         return seg.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       })

@@ -1,69 +1,17 @@
-// Creamy Bites on Cloudflare: one domain, two apps.
+// Creamy Bites on Cloudflare: one Worker serves the whole domain.
 //
-//   /menu, /menu/*   the 3D & AR menu, served from this Worker (static files + D1/R2 menu API)
-//   everything else  the games site, passed through to the Render game server (GAMES_ORIGIN)
-//
-// The games keep running on Render exactly as before (MongoDB, leaderboards, admin, café Wi-Fi
-// lock). Cloudflare sends every customer's real address to Render in a signed header so the
-// café Wi-Fi check still recognises the café. The 3D menu is never locked.
+//   /menu, /menu/*   the 3D & AR menu (static files + D1/R2 menu API) — never locked
+//   everything else  the games website and its API (server/src/app.ts): games, leaderboards,
+//                    admin and the café Wi-Fi lock, with data in D1 and files in R2
 import { Problem, json, read, published, update, references, media, mediaKey, putFile, getFile } from './menu.mjs';
+import { handleApp } from '../server/src/app.ts';
 
 const MENU = '/menu';
 const ttl = 8 * 60 * 60;
 const cookie = '__Host-cb-menu-admin';
 const encoder = new TextEncoder();
 const databases = new WeakMap();
-// Headers only this Worker may set on requests to the game server.
-const EDGE_HEADERS = ['x-cb-edge-secret', 'x-cb-client-ip', 'x-cb-edge-origin'];
 const MODEL_TYPES = { glb: 'model/gltf-binary', usdz: 'model/vnd.usdz+zip' };
-
-/* ---------------------------------------------------------------- games (Render) */
-
-function gamesOrigin(env) {
-  try {
-    const url = new URL(env.GAMES_ORIGIN);
-    return url.protocol === 'https:' || url.protocol === 'http:' ? url.origin : null;
-  } catch {
-    return null;
-  }
-}
-
-async function proxyGames(request, env, url) {
-  const origin = gamesOrigin(env);
-  if (!origin) return new Response('The games server address (GAMES_ORIGIN) is not set.', { status: 503 });
-  const target = new URL(url.pathname + url.search, origin);
-  const headers = new Headers(request.headers);
-  for (const name of EDGE_HEADERS) headers.delete(name);
-  headers.delete('host');
-  if (env.GAMES_EDGE_SECRET) {
-    // Render only trusts these when the secret matches its EDGE_PROXY_SECRET.
-    headers.set('x-cb-edge-secret', env.GAMES_EDGE_SECRET);
-    headers.set('x-cb-edge-origin', url.origin);
-    const ip = request.headers.get('CF-Connecting-IP');
-    if (ip) headers.set('x-cb-client-ip', ip);
-  }
-  const hasBody = !['GET', 'HEAD'].includes(request.method);
-  const upstream = await fetch(target, {
-    method: request.method,
-    headers,
-    body: hasBody ? request.body : undefined,
-    // Stream uploads straight through (needed by the fetch standard for streamed bodies).
-    ...(hasBody ? { duplex: 'half' } : {}),
-    redirect: 'manual',
-  });
-
-  const response = new Response(upstream.body, upstream);
-  const location = upstream.headers.get('Location');
-  if (location) {
-    const moved = new URL(location, target);
-    if (moved.origin === origin) response.headers.set('Location', url.origin + moved.pathname + moved.search + moved.hash);
-  }
-  if (!(response.headers.get('Content-Type') || '').includes('text/html')) return response;
-  // Tell the games app that /menu on this domain is the 3D menu (it opens it as a full page).
-  return new HTMLRewriter()
-    .on('head', { element: (head) => head.append('<meta name="cb-3d-menu" content="/menu">', { html: true }) })
-    .transform(response);
-}
 
 /* ---------------------------------------------------------------- 3D menu */
 
@@ -215,14 +163,14 @@ async function handleMenu(request, env, url, path) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const path = url.pathname;
     const isMenu = path === MENU || path.startsWith(MENU + '/');
+    if (!isMenu) return handleApp(request, env, ctx);
     try {
-      return isMenu ? await handleMenu(request, env, url, path) : await proxyGames(request, env, url);
+      return await handleMenu(request, env, url, path);
     } catch (e) {
-      if (!isMenu) return new Response('The games server is waking up or unavailable. Please try again in a moment.', { status: 502 });
       const message = e instanceof Problem ? e.message : e instanceof SyntaxError ? 'Invalid JSON.' : 'Could not complete the request.';
       return json({ error: message, message }, e instanceof Problem ? e.status : e instanceof SyntaxError ? 400 : 500);
     }

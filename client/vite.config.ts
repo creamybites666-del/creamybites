@@ -6,6 +6,10 @@ const api = process.env.VITE_DEV_API ?? 'http://localhost:4000';
 const proxy = {
   '/api': { target: api, changeOrigin: false },
   '/media': { target: api, changeOrigin: false },
+  // Game files (same domain, sandboxed) and the 3D menu, served by the local Worker.
+  '/g/': { target: api, changeOrigin: false },
+  '/s/': { target: api, changeOrigin: false },
+  '/p/': { target: api, changeOrigin: false },
 };
 
 export default defineConfig({

@@ -1,0 +1,672 @@
+/* ------------------------------------------------------------------
+   Velvet lounge — the premium look of the Games page ("Café Arcade"),
+   shared by Leaderboard, Challenges and Profile: a cherry-velvet
+   stage, gold-foil edges, marquee bulbs and gilded type.
+   Depth and motion are used sparingly; everything respects
+   prefers-reduced-motion and avoids heavy blur for low-end phones.
+   ------------------------------------------------------------------ */
+:root {
+  --vt-ink: #2b0a19;
+  --vt-plum: #4a0f2b;
+  --vt-cherry: #8e1240;
+  --vt-gold: #f4cf7a;
+  --vt-gold-deep: #c8973f;
+  --vt-cream: #fff7ea;
+  --vt-foil: linear-gradient(100deg, #b8862f 0%, #f9e2a2 28%, #d9aa52 52%, #fff1c4 70%, #c18d36 100%);
+  --vt-silver: linear-gradient(100deg, #8f8189 0%, #f3eef1 30%, #b9adb3 55%, #ffffff 72%, #9a8c93 100%);
+  --vt-bronze: linear-gradient(100deg, #9a5b36 0%, #f3c9a8 30%, #c07c52 55%, #ffe0c8 72%, #a3613b 100%);
+}
+
+/* ---------------- Hero ---------------- */
+.vt-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 28px;
+  color: var(--vt-cream);
+  padding: clamp(26px, 6vw, 48px) clamp(18px, 5vw, 44px) clamp(20px, 5vw, 40px);
+  background:
+    radial-gradient(70% 90% at 85% 20%, rgb(231 84 128 / 0.42), transparent 62%),
+    radial-gradient(60% 80% at 4% 0%, rgb(244 207 122 / 0.16), transparent 60%),
+    linear-gradient(135deg, var(--vt-ink) 0%, var(--vt-plum) 48%, var(--vt-cherry) 100%);
+  box-shadow:
+    0 30px 60px -30px rgb(74 15 43 / 0.75),
+    0 2px 0 rgb(255 255 255 / 0.04) inset;
+}
+.vt-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: radial-gradient(rgb(255 255 255 / 0.07) 1px, transparent 1.2px);
+  background-size: 14px 14px;
+  mask-image: linear-gradient(180deg, #000 0%, transparent 85%);
+}
+.vt-hero::after {
+  content: '';
+  position: absolute;
+  inset: 9px;
+  z-index: -1;
+  border-radius: 21px;
+  border: 1px solid transparent;
+  background: var(--vt-foil) border-box;
+  mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0) border-box;
+  opacity: 0.5;
+  pointer-events: none;
+}
+.vt-bulbs {
+  position: absolute;
+  inset: 20px 32px auto;
+  height: 5px;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+  z-index: -1;
+}
+.vt-bulbs i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #ffe7a8;
+  box-shadow: 0 0 8px 2px rgb(255 214 120 / 0.6);
+  opacity: 0.8;
+}
+.vt-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--vt-gold);
+}
+.vt-eyebrow::before {
+  content: '';
+  width: 24px;
+  height: 1px;
+  background: var(--vt-foil);
+}
+.vt-title {
+  margin: 10px 0 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(36px, 9vw, 64px);
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+  color: transparent;
+  background: linear-gradient(180deg, #fffaf0 0%, #ffe9c2 55%, #f4c879 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  text-wrap: balance;
+}
+.vt-lede {
+  margin-top: 10px;
+  max-width: 46ch;
+  font-size: clamp(14.5px, 1.4vw, 17px);
+  line-height: 1.55;
+  color: rgb(255 240 245 / 0.8);
+}
+.vt-hero-body {
+  margin-top: clamp(18px, 4vw, 28px);
+}
+
+/* Glass chips and segmented control that sit on the velvet. */
+.vt-scroll {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+  padding: 2px 28px 4px 0;
+  /* fade the last chip out so it reads as "scroll for more" */
+  mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent);
+}
+.vt-scroll::-webkit-scrollbar {
+  display: none;
+}
+.vt-game-chip {
+  flex: none;
+  scroll-snap-align: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 48px;
+  padding: 5px 16px 5px 5px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  color: rgb(255 247 234 / 0.86);
+  background: rgb(255 255 255 / 0.07);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+  transition:
+    background-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
+}
+.vt-game-chip img,
+.vt-game-chip .vt-chip-thumb {
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  object-fit: cover;
+  flex: none;
+  background: rgb(255 255 255 / 0.12);
+}
+.vt-game-chip:hover {
+  background: rgb(255 255 255 / 0.12);
+}
+.vt-game-chip[aria-current='page'] {
+  color: var(--vt-ink);
+  background: linear-gradient(180deg, #fff6df, #f6d690);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.6),
+    0 8px 22px -10px rgb(244 207 122 / 0.85);
+}
+.vt-game-chip:focus-visible,
+.vt-seg button:focus-visible {
+  outline: 2px solid var(--vt-gold);
+  outline-offset: 2px;
+}
+
+.vt-seg {
+  margin-top: 12px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.22);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+}
+.vt-seg button {
+  min-height: 40px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  color: rgb(255 240 245 / 0.72);
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+.vt-seg button[aria-selected='true'] {
+  color: var(--vt-ink);
+  background: var(--vt-cream);
+  box-shadow: 0 4px 14px -6px rgb(0 0 0 / 0.5);
+}
+@media (min-width: 390px) {
+  .vt-seg button {
+    font-size: 14px;
+  }
+}
+
+/* ---------------- Leaderboard podium ---------------- */
+.vt-podium {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: clamp(6px, 2.4vw, 18px);
+  padding: 26px clamp(12px, 4vw, 36px) 0;
+  border-radius: 28px;
+  background:
+    radial-gradient(55% 75% at 50% 18%, rgb(244 207 122 / 0.35), transparent 70%),
+    linear-gradient(180deg, #fff7ec 0%, #fde9f0 100%);
+  box-shadow:
+    0 1px 2px rgb(84 43 58 / 0.06),
+    0 18px 40px -26px rgb(84 43 58 / 0.45);
+}
+.vt-podium::before {
+  /* soft spotlight rays behind first place */
+  content: '';
+  position: absolute;
+  inset: -40% 10% 30%;
+  z-index: -1;
+  background: conic-gradient(from 180deg at 50% 100%, transparent 0 40%, rgb(244 207 122 / 0.22) 45%, transparent 50%, rgb(244 207 122 / 0.18) 55%, transparent 60%);
+}
+.vt-place {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.vt-place-avatar {
+  position: relative;
+  padding: 3px;
+  border-radius: 34%;
+  background: var(--vt-foil);
+  box-shadow: 0 10px 22px -10px rgb(74 15 43 / 0.55);
+}
+.vt-place[data-rank='2'] .vt-place-avatar {
+  background: var(--vt-silver);
+}
+.vt-place[data-rank='3'] .vt-place-avatar {
+  background: var(--vt-bronze);
+}
+.vt-place-name {
+  margin-top: 8px;
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--color-berry);
+}
+.vt-place-score {
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-strawberry-ink);
+}
+.vt-step {
+  position: relative;
+  margin-top: 10px;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  padding-top: 10px;
+  border-radius: 16px 16px 0 0;
+  background: linear-gradient(180deg, var(--vt-plum) 0%, var(--vt-ink) 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12);
+}
+.vt-step::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4px;
+  border-radius: 16px 16px 0 0;
+  background: var(--vt-foil);
+}
+.vt-place[data-rank='2'] .vt-step::before {
+  background: var(--vt-silver);
+}
+.vt-place[data-rank='3'] .vt-step::before {
+  background: var(--vt-bronze);
+}
+.vt-step span {
+  font-family: var(--font-display);
+  font-size: clamp(26px, 7vw, 40px);
+  font-weight: 700;
+  line-height: 1;
+  color: transparent;
+  background: var(--vt-foil);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.vt-place[data-rank='2'] .vt-step span {
+  background-image: var(--vt-silver);
+}
+.vt-place[data-rank='3'] .vt-step span {
+  background-image: var(--vt-bronze);
+}
+.vt-place[data-rank='1'] .vt-step {
+  height: clamp(96px, 26vw, 132px);
+}
+.vt-place[data-rank='2'] .vt-step {
+  height: clamp(70px, 19vw, 98px);
+}
+.vt-place[data-rank='3'] .vt-step {
+  height: clamp(52px, 14vw, 74px);
+}
+.vt-place.is-open .vt-place-avatar {
+  background: none;
+  box-shadow: none;
+}
+.vt-open-seat {
+  display: flex;
+  height: 44px;
+  width: 44px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 34%;
+  border: 2px dashed rgb(201 164 92 / 0.6);
+  color: var(--color-gold);
+  font-weight: 800;
+}
+.vt-crown {
+  margin-bottom: -2px;
+  font-size: 22px;
+  filter: drop-shadow(0 4px 6px rgb(200 151 63 / 0.45));
+}
+
+/* ---------------- "Your rank" strip ---------------- */
+.vt-me {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 20px;
+  color: var(--vt-cream);
+  background: linear-gradient(120deg, var(--vt-plum), var(--vt-cherry));
+  box-shadow: 0 14px 30px -18px rgb(74 15 43 / 0.8);
+}
+.vt-me strong {
+  color: var(--vt-gold);
+}
+
+/* ---------------- Progress ring ---------------- */
+.vt-ring {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.vt-ring svg {
+  transform: rotate(-90deg);
+}
+.vt-ring .vt-ring-track {
+  stroke: rgb(201 164 92 / 0.22);
+}
+.vt-ring .vt-ring-fill {
+  transition: stroke-dashoffset 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.vt-ring-label {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Challenge summary inside the hero */
+.vt-summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px 12px 12px;
+  border-radius: 22px;
+  background: rgb(255 255 255 / 0.07);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+  width: fit-content;
+  max-width: 100%;
+}
+.vt-summary .vt-ring-track {
+  stroke: rgb(255 255 255 / 0.14);
+}
+.vt-summary .vt-ring-label {
+  color: var(--vt-cream);
+  font-size: 15px;
+}
+
+/* Challenge card */
+.vt-challenge {
+  position: relative;
+  display: flex;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow:
+    0 1px 2px rgb(84 43 58 / 0.06),
+    0 14px 30px -22px rgb(84 43 58 / 0.4);
+}
+.vt-challenge.is-done {
+  background: linear-gradient(160deg, #fffaf0 0%, #fff 60%);
+}
+.vt-challenge.is-done::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 1.5px solid transparent;
+  background: var(--vt-foil) border-box;
+  mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0) border-box;
+  pointer-events: none;
+}
+.vt-challenge .vt-ring-label {
+  font-size: 13px;
+  color: var(--color-berry);
+}
+.vt-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  background: var(--color-blush);
+  color: var(--color-muted-strong);
+}
+.vt-pill.is-gold {
+  background: #fff3d6;
+  color: #8a6420;
+}
+
+/* ---------------- Profile ---------------- */
+.vt-member {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 28px;
+  color: var(--vt-cream);
+  padding: clamp(22px, 5vw, 36px);
+  background:
+    radial-gradient(80% 120% at 100% 0%, rgb(231 84 128 / 0.45), transparent 60%),
+    linear-gradient(135deg, var(--vt-ink) 0%, var(--vt-plum) 55%, var(--vt-cherry) 100%);
+  box-shadow: 0 30px 60px -30px rgb(74 15 43 / 0.75);
+}
+.vt-member::before {
+  /* guilloché-style fine lines, like a membership card */
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: repeating-radial-gradient(circle at 110% -10%, transparent 0 14px, rgb(244 207 122 / 0.07) 14px 15px);
+}
+.vt-member::after {
+  content: '';
+  position: absolute;
+  inset: 9px;
+  z-index: -1;
+  border-radius: 21px;
+  border: 1px solid transparent;
+  background: var(--vt-foil) border-box;
+  mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0) border-box;
+  opacity: 0.55;
+  pointer-events: none;
+}
+.vt-member-avatar {
+  padding: 3px;
+  border-radius: 34%;
+  background: var(--vt-foil);
+  box-shadow: 0 12px 28px -12px rgb(0 0 0 / 0.6);
+}
+.vt-member-name {
+  font-family: var(--font-display);
+  font-size: clamp(28px, 7vw, 40px);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: transparent;
+  background: linear-gradient(180deg, #fffaf0 0%, #ffe9c2 60%, #f4c879 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.vt-glass-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--vt-cream);
+  background: rgb(255 255 255 / 0.1);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+  transition: background-color 0.2s;
+}
+.vt-glass-btn:hover {
+  background: rgb(255 255 255 / 0.16);
+}
+.vt-glass-btn:focus-visible {
+  outline: 2px solid var(--vt-gold);
+  outline-offset: 2px;
+}
+.vt-stats {
+  margin-top: clamp(20px, 5vw, 28px);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid rgb(244 207 122 / 0.22);
+  padding-top: 16px;
+}
+.vt-stats li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+  padding: 0 4px;
+}
+.vt-stats li + li {
+  border-left: 1px solid rgb(244 207 122 / 0.18);
+}
+.vt-stat-value {
+  font-family: var(--font-display);
+  font-size: clamp(26px, 7vw, 36px);
+  font-weight: 700;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+  color: var(--vt-gold);
+}
+.vt-stat-label {
+  font-size: 12px;
+  line-height: 1.25;
+  color: rgb(255 240 245 / 0.72);
+}
+
+/* Trophy shelf (personal bests) */
+.vt-trophies {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+}
+.vt-trophy {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px 10px 10px;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow:
+    0 1px 2px rgb(84 43 58 / 0.06),
+    0 12px 26px -20px rgb(84 43 58 / 0.4);
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
+}
+.vt-trophy:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 1px 2px rgb(84 43 58 / 0.06),
+    0 18px 30px -18px rgb(84 43 58 / 0.45);
+}
+.vt-trophy-thumb {
+  position: relative;
+  flex: none;
+  width: 64px;
+  overflow: hidden;
+  border-radius: 14px;
+}
+.vt-trophy-cup {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  color: var(--vt-ink);
+  background: var(--vt-foil);
+  box-shadow: 0 4px 10px -4px rgb(74 15 43 / 0.6);
+}
+.vt-trophy-score {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-strawberry-ink);
+}
+
+/* Recent games timeline */
+.vt-timeline li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px 10px 10px;
+}
+.vt-timeline li + li {
+  border-top: 1px solid var(--color-soft-pink);
+}
+.vt-timeline-thumb {
+  flex: none;
+  width: 52px;
+  overflow: hidden;
+  border-radius: 12px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .vt-bulbs i {
+    animation: vt-bulb 2.4s ease-in-out infinite;
+    animation-delay: calc(var(--b, 0) * -0.14s);
+  }
+  .vt-step {
+    animation: vt-rise-step 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    transform-origin: bottom;
+  }
+  .vt-place[data-rank='1'] .vt-step {
+    animation-delay: 0.08s;
+  }
+  .vt-place[data-rank='3'] .vt-step {
+    animation-delay: 0.16s;
+  }
+  .vt-crown {
+    animation: cb-bob 2.6s ease-in-out infinite;
+  }
+  .vt-title,
+  .vt-member-name {
+    background-size: 100% 220%;
+    animation: vt-sheen 7s ease-in-out infinite;
+  }
+}
+@keyframes vt-bulb {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes vt-rise-step {
+  from {
+    transform: scaleY(0.2);
+    opacity: 0;
+  }
+  to {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+@keyframes vt-sheen {
+  0%,
+  100% {
+    background-position: 50% 0%;
+  }
+  50% {
+    background-position: 50% 100%;
+  }
+}
