@@ -7,7 +7,7 @@ import { categoryLabel, cx } from '../utils/format';
 
 const GRID_SIZES = '(min-width: 1024px) 260px, (min-width: 600px) 30vw, 44vw';
 const plays = new Intl.NumberFormat('en-IN', { notation: 'compact' });
-const TICKET_SIZES = '(min-width: 1100px) 300px, (min-width: 720px) 30vw, 46vw';
+const TICKET_SIZES = '(min-width: 1100px) 300px, (min-width: 720px) 30vw, (min-width: 560px) 46vw, 92vw';
 
 /** Small status ribbon: NEW (published in the last 14 days) or Popular (top plays). */
 export function GameBadge({ game, popular }: { game: GameSummary; popular?: boolean }) {
@@ -133,7 +133,7 @@ export function popularIds(games: GameSummary[], count = 2) {
 }
 
 /** Premium ticket card: gold-foil edge, artwork with a light sweep, perforated stub and a "coin" Play button. */
-export function TicketCard({ game, number, index = 0, priority = false, popular = false, sizes = TICKET_SIZES }: { game: GameSummary; number?: number; index?: number; priority?: boolean; popular?: boolean; sizes?: string }) {
+export function TicketCard({ game, index = 0, priority = false, sizes = TICKET_SIZES }: { game: GameSummary; index?: number; priority?: boolean; sizes?: string }) {
   const tilt = (e: React.PointerEvent<HTMLElement>) => {
     if (e.pointerType !== 'mouse' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const r = e.currentTarget.getBoundingClientRect();
@@ -150,19 +150,8 @@ export function TicketCard({ game, number, index = 0, priority = false, popular 
     <article className="lg-ticket anim-rise" style={{ '--i': Math.min(index, 8) } as React.CSSProperties} onPointerMove={tilt} onPointerLeave={reset} data-testid="game-card">
       <div className="lg-ticket-inner">
         <div className="lg-ticket-art">
+          {/* Nothing is drawn over the artwork: the game's own title is part of it. */}
           <ResponsiveImage image={game.thumbnail} alt="" sizes={sizes} priority={priority} className="w-full" />
-          {number != null && (
-            <span className="lg-no" aria-hidden="true">
-              No. {String(number).padStart(2, '0')}
-            </span>
-          )}
-          {game.isNew ? (
-            <span className="lg-flag is-new">
-              <Sparkles size={11} aria-hidden="true" /> New
-            </span>
-          ) : popular ? (
-            <span className="lg-flag is-hot">Popular</span>
-          ) : null}
         </div>
         <div className="lg-ticket-body">
           <span className="lg-cat">{categoryLabel(game.category)}</span>
@@ -187,12 +176,11 @@ export function TicketCard({ game, number, index = 0, priority = false, popular 
   );
 }
 
-export function GameGrid({ games, priorityCount = 2, numbered = false, className }: { games: GameSummary[]; priorityCount?: number; numbered?: boolean; className?: string }) {
-  const popular = popularIds(games);
+export function GameGrid({ games, priorityCount = 2, className }: { games: GameSummary[]; priorityCount?: number; className?: string }) {
   return (
     <div className={cx('lg-tickets', className)}>
       {games.map((g, i) => (
-        <TicketCard key={g.id} game={g} index={i} number={numbered ? i + 1 : undefined} priority={i < priorityCount} popular={popular.has(g.id)} />
+        <TicketCard key={g.id} game={g} index={i} priority={i < priorityCount} />
       ))}
     </div>
   );

@@ -35,7 +35,13 @@
 .lg-tickets {
   display: grid;
   gap: clamp(12px, 2.4vw, 22px);
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* Phones: one big card per row, so the artwork and its title read clearly. */
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 560px) {
+  .lg-tickets {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 @media (min-width: 720px) {
   .lg-tickets {
@@ -100,41 +106,6 @@
 .lg-ticket:hover .lg-ticket-art::after {
   transform: translateX(120%);
   transition: transform 0.9s ease;
-}
-.lg-no {
-  position: absolute;
-  left: 10px;
-  bottom: 10px;
-  padding: 3px 10px;
-  border-radius: 999px;
-  font-family: var(--font-display);
-  font-size: 12px;
-  font-weight: 700;
-  font-style: italic;
-  color: #fff3d6;
-  background: rgb(43 10 25 / 0.62);
-  backdrop-filter: blur(6px);
-}
-.lg-flag {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 9px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-}
-.lg-flag.is-new {
-  color: #4a2a10;
-  background: linear-gradient(180deg, #ffe39a, #f0b440);
-}
-.lg-flag.is-hot {
-  color: #fff;
-  background: linear-gradient(180deg, #ef6b93, #c93a69);
 }
 
 .lg-ticket-body {
@@ -264,7 +235,7 @@
   }
 }
 
-/* Narrow cards (two-up on phones, six-up shelves): stack the stub. */
+/* Narrow cards (two-up on small tablets, six-up shelves): stack the stub. */
 @container ticket (max-width: 250px) {
   .lg-plays {
     display: none;

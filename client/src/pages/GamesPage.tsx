@@ -9,7 +9,7 @@ import { revealOnFocus, useDocumentTitle } from '../hooks/useDom';
 import { usePlayAccess } from '../hooks/usePlayAccess';
 import { usePlayer } from '../hooks/usePlayer';
 import { useSiteConfig } from '../hooks/useSiteConfig';
-import { MiniGameCard, TicketCard, popularIds } from '../mobile/GameCards';
+import { MiniGameCard, TicketCard } from '../mobile/GameCards';
 import type { GameSummary, ProfileData } from '../services/types';
 import { categoryLabel, cx } from '../utils/format';
 import './games/lounge.css';
@@ -50,7 +50,6 @@ export default function GamesPage() {
         (!needle || g.name.toLowerCase().includes(needle) || g.shortDescription.toLowerCase().includes(needle)),
     );
   }, [all, category, deferredQ]);
-  const popular = useMemo(() => popularIds(all), [all]);
 
   const featured = all.find((g) => g.featured) ?? all[0];
   const browsing = !category && !deferredQ;
@@ -142,7 +141,7 @@ export default function GamesPage() {
               {filtered.length ? (
                 <div className="lg-tickets">
                   {filtered.map((g, i) => (
-                    <TicketCard key={g.id} game={g} number={all.indexOf(g) + 1} index={i} priority={i < 2} popular={popular.has(g.id)} />
+                    <TicketCard key={g.id} game={g} index={i} priority={i < 2} />
                   ))}
                 </div>
               ) : (
@@ -253,4 +252,4 @@ function WifiStatus() {
   );
 }
 
-/** Ticket-stub game card: gilded edge, numbered artwork and a coin-style Play button. */
+/** Ticket-stub game card: gilded edge, artwork and a coin-style Play button. */

@@ -107,7 +107,7 @@ export default function HomePage() {
                 </Link>
               </div>
               <CategoryPicks games={data.games} />
-              <GameGrid games={gridGames} priorityCount={0} numbered className="is-shelf" />
+              <GameGrid games={gridGames} priorityCount={0} className="is-shelf" />
             </div>
           </div>
         ) : null}
