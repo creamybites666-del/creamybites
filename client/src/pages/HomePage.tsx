@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { ArrowRight, Heart, MapPin, Pencil, Trophy, Utensils } from 'lucide-react';
+import { ArrowRight, Coffee, Heart, MapPin, Pencil, Trophy, Utensils } from 'lucide-react';
 import { Avatar } from '../components/Avatar';
 import { CupcakeIllustration, InstagramIcon } from '../components/Brand';
 import { ResponsiveImage } from '../components/ResponsiveImage';
@@ -17,6 +17,7 @@ import { LeaderboardRow } from '../mobile/LeaderboardRow';
 import { PlayerNameForm } from '../mobile/PlayerForm';
 import { SpotlightCarousel } from '../mobile/SpotlightCarousel';
 import { HeroSlides } from '../components/HeroSlides';
+import { CafeScatter, MenuDivider, SteamingCup, type Doodle } from '../components/CafeDecor';
 import { CafeLockNotice } from '../components/CafeLock';
 import { DESKTOP_QUERY, useMediaQuery } from '../hooks/useDom';
 import type { Banner, GameSummary, HomeData } from '../services/types';
@@ -97,9 +98,12 @@ export default function HomePage() {
               </div>
             )}
             <div className="lg:col-span-2">
+              <MenuDivider kind="chef" className="mb-4" />
               <div className="mb-4 flex items-end justify-between gap-3">
                 <div>
-                  <p className="premium-eyebrow">Play inside the cafe</p>
+                  <p className="premium-eyebrow inline-flex items-center gap-1.5">
+                    <Coffee size={13} aria-hidden="true" /> Play inside the cafe
+                  </p>
                   <h2 id="games-heading" className="section-title mt-0.5">Our Games</h2>
                 </div>
                 <Link to="/games" viewTransition className="section-link">
@@ -113,6 +117,7 @@ export default function HomePage() {
         ) : null}
       </section>
 
+      {data && <MenuDivider kind="coffee" className="page-container -mb-2" />}
       {data && (
         <div className="page-container grid grid-cols-1 gap-[var(--cb-section-gap)] md:grid-cols-2 md:gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.05fr)]">
           {data.dailyChallenge && (
@@ -194,6 +199,14 @@ function greeting(now = new Date()) {
 
 const nf = new Intl.NumberFormat('en-IN');
 
+/** Line-drawn treats behind the phone hero. */
+const HERO_TREATS: Doodle[] = [
+  { kind: 'croissant', top: '6%', left: '50%', size: 22, rotate: -18, tone: 'gold' },
+  { kind: 'donut', top: '70%', left: '58%', size: 20, rotate: 12, tone: 'pink' },
+  { kind: 'cherry', top: '4%', left: '86%', size: 16, rotate: 10, tone: 'berry' },
+  { kind: 'cookie', top: '82%', left: '90%', size: 18, rotate: -8, tone: 'gold' },
+];
+
 function Hero({ heading, subheading, playsToday }: { heading?: string; subheading?: string; playsToday: number }) {
   const { player } = usePlayer();
   return (
@@ -201,6 +214,7 @@ function Hero({ heading, subheading, playsToday }: { heading?: string; subheadin
       className="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 overflow-x-clip pt-2 pb-4 lg:min-h-[320px] lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:pt-4 lg:pb-16"
       aria-labelledby="hero-heading"
     >
+      <CafeScatter items={HERO_TREATS} />
       <div className="relative z-10 min-w-0">
         {player && (
           <p className="anim-rise mb-1.5 inline-flex max-w-full items-center gap-1.5 rounded-full bg-white/70 py-1 pr-3 pl-1 text-[13px] font-semibold text-berry shadow-sm ring-1 ring-white lg:text-[15px]">
@@ -237,6 +251,7 @@ function Hero({ heading, subheading, playsToday }: { heading?: string; subheadin
         <span className="absolute inset-[8%] rounded-full bg-white/60 blur-2xl" />
         <HeroSprinkles />
         <CupcakeIllustration className="anim-float relative h-auto w-full" />
+        <SteamingCup className="absolute -bottom-1 -left-3 sm:left-0" size={30} />
       </div>
     </section>
   );

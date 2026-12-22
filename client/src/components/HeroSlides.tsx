@@ -6,6 +6,17 @@ import { PlayLink } from './PlayLink';
 import { ResponsiveImage } from './ResponsiveImage';
 import type { GameSummary } from '../services/types';
 import { categoryLabel, cx } from '../utils/format';
+import { Awning, CafeScatter, SteamingCup, type Doodle } from './CafeDecor';
+
+/** Line-drawn treats around the welcome copy (decorative). */
+const DESK_TREATS: Doodle[] = [
+  { kind: 'croissant', top: '12%', left: '40%', size: 30, rotate: -16, tone: 'gold' },
+  { kind: 'donut', top: '78%', left: '4%', size: 26, rotate: 14, tone: 'pink' },
+  { kind: 'cake', top: '84%', left: '38%', size: 24, rotate: -6, tone: 'gold' },
+  { kind: 'cherry', top: '16%', left: '3%', size: 20, rotate: 8, tone: 'berry' },
+  { kind: 'cone', top: '48%', left: '44%', size: 22, rotate: 10, tone: 'pink' },
+  { kind: 'cookie', top: '6%', left: '96%', size: 22, rotate: -10, tone: 'gold' },
+];
 
 const SLIDE_MS = 6500;
 const nf = new Intl.NumberFormat('en-IN');
@@ -73,12 +84,17 @@ export function HeroSlides({
       className="hero-slides relative isolate overflow-hidden rounded-[32px] bg-white text-berry shadow-card ring-1 ring-light-pink/70"
       aria-labelledby="hero-heading"
     >
-      <div className="grid min-h-[480px] grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] items-center gap-10 px-12 pt-12 pb-20 xl:gap-14 xl:px-14 xl:pt-14 xl:pb-24">
+      <Awning className="absolute inset-x-0 top-0 z-20" />
+      <CafeScatter items={DESK_TREATS} />
+      <div className="relative grid min-h-[480px] grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] items-center gap-10 px-12 pt-14 pb-20 xl:gap-14 xl:px-14 xl:pt-16 xl:pb-24">
         {/* Left: welcome copy */}
         <div className="relative z-10 min-w-0">
-          <p className="anim-rise inline-flex items-center gap-2 rounded-full border border-light-pink bg-blush px-3.5 py-1.5 text-[12px] font-bold tracking-[0.16em] text-strawberry-ink uppercase">
-            <Sparkles size={14} aria-hidden="true" /> {greetingText || 'Play inside the cafe'}
-          </p>
+          <div className="flex items-end gap-3">
+            <p className="anim-rise inline-flex items-center gap-2 rounded-full border border-light-pink bg-blush px-3.5 py-1.5 text-[12px] font-bold tracking-[0.16em] text-strawberry-ink uppercase">
+              <Sparkles size={14} aria-hidden="true" /> {greetingText || 'Play inside the cafe'}
+            </p>
+            <SteamingCup size={28} className="anim-rise -mb-0.5" />
+          </div>
           <h1
             id="hero-heading"
             className="anim-rise mt-5 font-display text-[clamp(2.9rem,4.6vw,4.4rem)] leading-[1.02] font-semibold tracking-tight text-berry"
@@ -176,20 +192,15 @@ export function HeroSlides({
                           className="h-full w-full"
                         />
                       </div>
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#1d0f15] via-[#1d0f15]/35 to-transparent" aria-hidden="true" />
-                      <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 p-7">
-                        <div className="min-w-0">
-                          <div className="mb-2 flex flex-wrap items-center gap-2">
-                            <span className="rounded-full bg-white/15 px-3 py-1 text-[12px] font-bold tracking-wide uppercase backdrop-blur">
-                              {categoryLabel(g.category)}
-                            </span>
-                            {g.isNew && (
-                              <span className="rounded-full bg-gradient-to-b from-[#f3c34d] to-[#e8a92c] px-3 py-1 text-[12px] font-bold text-[#4a2a10]">New</span>
-                            )}
-                            {g.playCount > 0 && <span className="text-[12px] font-semibold text-white/70">{nf.format(g.playCount)} plays</span>}
-                          </div>
-                          <h2 className="truncate font-display text-[34px] leading-tight font-semibold drop-shadow">{g.name}</h2>
-                          {g.shortDescription && <p className="mt-1 line-clamp-1 max-w-md text-[15px] text-white/80">{g.shortDescription}</p>}
+                      <div className="absolute inset-x-0 bottom-0 h-[38%] bg-gradient-to-t from-[#2b0a19]/80 to-transparent" aria-hidden="true" />
+                      <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 p-6">
+                        <div className="min-w-0 text-white">
+                          <h2 className="sr-only">{g.name}</h2>
+                          <p className="text-[12px] font-bold tracking-[0.16em] text-[#ffe3a1] uppercase">
+                            {categoryLabel(g.category)}
+                            {g.playCount > 0 && <span className="font-semibold tracking-normal text-white/75 normal-case"> · {nf.format(g.playCount)} plays</span>}
+                          </p>
+                          {g.shortDescription && <p className="mt-1 line-clamp-1 max-w-md text-[15px] text-white/90 drop-shadow">{g.shortDescription}</p>}
                         </div>
                         <PlayLink
                           game={g}

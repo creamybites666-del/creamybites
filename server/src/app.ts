@@ -229,7 +229,7 @@ function appHeaders(res: Response, https: boolean) {
 }
 
 // Must match the client: desktop HeroSlides first slide (>= 1024px) and MobileFeaturedGame below that.
-const FEATURED_SIZES = '(min-width: 1280px) 640px, (min-width: 1024px) 52vw, (min-width: 560px) 300px, 84vw';
+const FEATURED_SIZES = '(min-width: 1280px) 640px, (min-width: 1024px) 52vw, (min-width: 560px) 220px, 42vw';
 let featured: { at: number; tag: string } | null = null;
 onGameHostInvalidate(() => (featured = null));
 

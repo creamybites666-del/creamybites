@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import { PlayLink } from '../components/PlayLink';
-import { Crown, Flame, Gamepad2, Play, Smartphone, Sparkles } from 'lucide-react';
+import { ChefHat, Flame, Gamepad2, Play, Smartphone, Sparkles } from 'lucide-react';
+import { Awning } from '../components/CafeDecor';
 import { ResponsiveImage } from '../components/ResponsiveImage';
 import type { GameSummary } from '../services/types';
 import { categoryLabel, cx } from '../utils/format';
@@ -90,26 +91,25 @@ export function GameTile({ game, index = 0 }: { game: GameSummary; index?: numbe
 }
 
 /**
- * Featured game spotlight: a velvet card with marquee bulbs, the full artwork in a gilded frame
- * (nothing drawn over it — the game's title is part of the art) and a gold Play button.
- * Stacked on phones; artwork beside the details from small tablets up.
+ * Featured game spotlight: a compact cream card under a striped café awning, with a gold
+ * chef's-hat seal, the full artwork in a gilded frame (nothing drawn over it — the game's
+ * title is part of the art) and a gold coin Play button. Artwork left, details right.
  */
 export function MobileFeaturedGame({ game, priority = true, className }: { game: GameSummary; priority?: boolean; className?: string }) {
   return (
     <article className={cx('vt-feat', className)} aria-labelledby={`featured-${game.slug}`}>
       <div className="vt-feat-inner">
-        <div className="vt-feat-bulbs" aria-hidden="true">
-          {Array.from({ length: 12 }, (_, i) => (
-            <i key={i} style={{ '--b': i } as React.CSSProperties} />
-          ))}
-        </div>
+        <Awning className="vt-feat-awning" />
         <div className="vt-feat-art">
-          {/* keep `sizes` in sync with server/src/services/htmlShell.ts (LCP preload) */}
-          <ResponsiveImage image={game.thumbnail} alt="" sizes="(min-width: 560px) 300px, 84vw" aspect="4 / 3" priority={priority} className="w-full" />
+          {/* keep `sizes` in sync with FEATURED_SIZES in server/src/app.ts (LCP preload) */}
+          <ResponsiveImage image={game.thumbnail} alt="" sizes="(min-width: 560px) 220px, 42vw" aspect="4 / 3" priority={priority} className="w-full" />
         </div>
         <div className="vt-feat-body">
           <span className="vt-feat-eyebrow">
-            <Crown size={13} aria-hidden="true" /> Featured game
+            <span className="vt-feat-seal" aria-hidden="true">
+              <ChefHat size={12} strokeWidth={2.2} />
+            </span>
+            Chef's pick
           </span>
           <h3 id={`featured-${game.slug}`} className="vt-feat-title">
             <Link to={`/games/${game.slug}`} viewTransition>
@@ -120,12 +120,12 @@ export function MobileFeaturedGame({ game, priority = true, className }: { game:
           <div className="vt-feat-foot">
             <PlayLink game={game} className="vt-feat-play" aria-label={`Play ${game.name} now`}>
               <span aria-hidden="true">
-                <Play size={14} fill="currentColor" />
+                <Play size={11} fill="currentColor" />
               </span>
-              Play now
+              Play
             </PlayLink>
             <span className="vt-feat-meta">
-              <Gamepad2 size={13} aria-hidden="true" /> {categoryLabel(game.category)}
+              {categoryLabel(game.category)}
               {game.playCount > 0 && <> · {plays.format(game.playCount)} plays</>}
             </span>
           </div>
