@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { PlayLink } from '../components/PlayLink';
-import { Flame, Gamepad2, Play, Smartphone, Sparkles } from 'lucide-react';
+import { Crown, Flame, Gamepad2, Play, Smartphone, Sparkles } from 'lucide-react';
 import { ResponsiveImage } from '../components/ResponsiveImage';
 import type { GameSummary } from '../services/types';
 import { categoryLabel, cx } from '../utils/format';
@@ -89,33 +89,47 @@ export function GameTile({ game, index = 0 }: { game: GameSummary; index?: numbe
   );
 }
 
-/** Horizontal featured card: image left, details right — on every screen size. */
+/**
+ * Featured game spotlight: a velvet card with marquee bulbs, the full artwork in a gilded frame
+ * (nothing drawn over it — the game's title is part of the art) and a gold Play button.
+ * Stacked on phones; artwork beside the details from small tablets up.
+ */
 export function MobileFeaturedGame({ game, priority = true, className }: { game: GameSummary; priority?: boolean; className?: string }) {
   return (
-    <article
-      className={cx(
-        'card-pink shine relative grid grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] items-stretch gap-3 p-2.5 phone:p-3 sm:grid-cols-[minmax(0,240px)_minmax(0,1fr)] sm:gap-5 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]',
-        className,
-      )}
-      aria-labelledby={`featured-${game.slug}`}
-    >
-      <div className="zoom-img overflow-hidden rounded-[14px]">
-        {/* keep `sizes` in sync with server/src/services/htmlShell.ts (LCP preload) */}
-        <ResponsiveImage image={game.thumbnail} alt="" sizes="(min-width: 1024px) 260px, (min-width: 640px) 240px, 42vw" aspect="1 / 1" priority={priority} className="h-full w-full" />
-      </div>
-      <div className="flex min-w-0 flex-col justify-center gap-1.5 py-1 pr-1">
-        <span className="badge self-start bg-gradient-to-b from-[#e2577f] to-[#c93a69] text-white">
-          <Gamepad2 size={13} aria-hidden="true" /> Featured Game
-        </span>
-        <h3 id={`featured-${game.slug}`} className="text-[22px] leading-tight font-semibold break-words phone:text-2xl lg:text-[28px]">
-          <Link to={`/games/${game.slug}`} viewTransition className="hover:text-strawberry-ink">
-            {game.name}
-          </Link>
-        </h3>
-        {game.shortDescription && <p className="line-clamp-3 text-[13.5px] leading-snug text-muted-strong lg:text-[15px]">{game.shortDescription}</p>}
-        <PlayLink game={game} className="btn btn-primary group/play mt-1.5 self-start px-5 text-[14px]">
-          <Play size={15} fill="currentColor" className="transition-transform group-hover/play:scale-125" aria-hidden="true" /> Play Now
-        </PlayLink>
+    <article className={cx('vt-feat', className)} aria-labelledby={`featured-${game.slug}`}>
+      <div className="vt-feat-inner">
+        <div className="vt-feat-bulbs" aria-hidden="true">
+          {Array.from({ length: 12 }, (_, i) => (
+            <i key={i} style={{ '--b': i } as React.CSSProperties} />
+          ))}
+        </div>
+        <div className="vt-feat-art">
+          {/* keep `sizes` in sync with server/src/services/htmlShell.ts (LCP preload) */}
+          <ResponsiveImage image={game.thumbnail} alt="" sizes="(min-width: 560px) 300px, 84vw" aspect="4 / 3" priority={priority} className="w-full" />
+        </div>
+        <div className="vt-feat-body">
+          <span className="vt-feat-eyebrow">
+            <Crown size={13} aria-hidden="true" /> Featured game
+          </span>
+          <h3 id={`featured-${game.slug}`} className="vt-feat-title">
+            <Link to={`/games/${game.slug}`} viewTransition>
+              {game.name}
+            </Link>
+          </h3>
+          {game.shortDescription && <p className="vt-feat-lede">{game.shortDescription}</p>}
+          <div className="vt-feat-foot">
+            <PlayLink game={game} className="vt-feat-play" aria-label={`Play ${game.name} now`}>
+              <span aria-hidden="true">
+                <Play size={14} fill="currentColor" />
+              </span>
+              Play now
+            </PlayLink>
+            <span className="vt-feat-meta">
+              <Gamepad2 size={13} aria-hidden="true" /> {categoryLabel(game.category)}
+              {game.playCount > 0 && <> · {plays.format(game.playCount)} plays</>}
+            </span>
+          </div>
+        </div>
       </div>
     </article>
   );
