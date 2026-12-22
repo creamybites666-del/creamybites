@@ -141,8 +141,9 @@ export default function Showcase({ items }) {
               <Scan /> AR View 1 · Tabletop
             </h3>
             <p>
-              Aim at a clear spot on the table. Move your phone gently left and
-              right until the dish appears.
+              Aim down and move gently left and right. The preview follows your
+              phone until the table is found. If scanning takes longer, pin the
+              preview at an estimated distance or try Google AR.
             </p>
             <h3>
               <ScanLine /> AR View 2 · Cupcake sticker

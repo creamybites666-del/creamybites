@@ -82,10 +82,14 @@ export default function AndroidAR({ item, can, failed, onLaunch, retry }) {
           to side.
         </p>
       )}
-      {!web && failed && (
+      {!web && failed && state === "ready" && !returned && (
         <p role="status">
-          Chrome couldn’t start surface AR. Check camera access or use AR View 2
-          with the cupcake card.
+          Tap AR View 1 to open Google Scene Viewer.
+          {can && (
+            <button className="retry-browser" type="button" onClick={check}>
+              Retry in browser
+            </button>
+          )}
         </p>
       )}
       {!web && state === "checking" && (

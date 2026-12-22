@@ -92,6 +92,8 @@ export function renderCameraFrame(renderer, scene, view, viewCount) {
   const gain = exposure.update(renderer, texture, el.dataset.cameraGain);
   if (gain <= 1) return draw();
   const plane = (pass.mesh ??= makePlane());
+  // Also honor existing dish depth if a device sorts the camera quad last.
+  plane.material.depthTest = true;
   plane.material.uniforms.cameraFrame.value = texture;
   plane.material.uniforms.gain.value = gain;
   scene.add(plane);

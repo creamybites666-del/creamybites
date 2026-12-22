@@ -21,7 +21,15 @@ export function injectCameraPass(code) {
   );
   replaceOnce(
     "this.threeRenderer.render(scene, scene.getCamera());",
-    "renderCameraFrame(this.threeRenderer, scene, view, pose.views.length);",
+    "renderCameraFrame(this.threeRenderer, scene, view, pose.views.length); this.tabletop?.drawn();",
+  );
+  replaceOnce(
+    "this.xrMode = currentSession.interactionMode;",
+    "this.xrMode = currentSession.interactionMode || XRMode.SCREEN_SPACE;",
+  );
+  replaceOnce(
+    "const ray = this.placeOnWall === true ?",
+    "const ray = this.placeOnWall === true || typeof XRRay !== 'function' || scene.element.hasAttribute('data-tabletop') ?",
   );
   replaceOnce(
     "currentSession\n            .requestHitTestSource({ space: viewerRefSpace, offsetRay: ray })",

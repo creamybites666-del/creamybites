@@ -164,43 +164,60 @@ model-viewer::part(default-exit-webxr-ar-button) {
   outline: 3px solid white;
   outline-offset: 2px;
 }
-/* Reticles appear while scanning, then disappear. */
+/* Keep the center clear for the GLB while looking for a table. */
 .surface-aim {
   position: absolute;
-  top: 50%;
   left: 50%;
+  top: 50%;
+  width: min(79vmin, 420px);
+  aspect-ratio: 1;
   transform: translate(-50%, -50%);
   pointer-events: none;
+  color: #fff5f9;
+  border: 3px solid;
+  border-radius: 26px;
+  clip-path: polygon(
+    0 0,
+    14% 0,
+    14% 15%,
+    86% 15%,
+    86% 0,
+    100% 0,
+    100% 14%,
+    85% 14%,
+    85% 86%,
+    100% 86%,
+    100% 100%,
+    86% 100%,
+    86% 85%,
+    14% 85%,
+    14% 100%,
+    0 100%,
+    0 86%,
+    15% 86%,
+    15% 14%,
+    0 14%
+  );
   filter: drop-shadow(0 1px 2px #2104118a);
-}
-.surface-aim {
-  width: 64px;
-  height: 64px;
-  border: 2px solid white;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  box-shadow: inset 0 0 0 5px #ffffff33;
-  transition:
-    border-color 0.15s,
-    width 0.15s,
-    height 0.15s;
-}
-.surface-aim::after {
-  content: "";
-  width: 13px;
-  height: 13px;
-  background: #fa8eb2;
-  border: 2px solid white;
-  border-radius: 50%;
+  transition: color 0.16s;
 }
 .surface-aim[data-steady="true"] {
-  border-color: #afffd0;
-  width: 54px;
-  height: 54px;
+  color: #9affc2;
 }
-.surface-aim[data-steady="true"]::after {
-  background: #50ce90;
+.retry-browser {
+  display: block;
+  min-height: 44px;
+  font-weight: 700;
+  text-decoration: underline;
+  margin: auto;
+  color: #892246;
+}
+@media (max-width: 360px) {
+  .surface-guide .lens-dock button {
+    padding-inline: 9px;
+    gap: 5px;
+    font-size: 13px;
+  }
 }
 /* The camera and tracker both see the original frame. The scan line and
    mask are a separate, non-interactive layer over the video. */

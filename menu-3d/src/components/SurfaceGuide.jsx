@@ -1,12 +1,22 @@
 import { useEffect, useState } from "react";
-import { MoveHorizontal, Scan, CheckCircle2, LocateFixed } from "lucide-react";
+import {
+  MoveHorizontal,
+  Scan,
+  CheckCircle2,
+  LocateFixed,
+  Pin,
+  Smartphone,
+} from "lucide-react";
 import SpinButton from "./SpinButton";
 import { allowsMotion } from "../services/turntable";
 
 const tips = {
-  scan: ["Aim at the table", "Move gently left and right"],
-  help: ["Try a brighter spot", "A patterned surface helps"],
-  steady: ["Hold steady", "Checking the surface"],
+  scan: ["Preview · Scanning table", "Aim down and move gently left and right"],
+  help: [
+    "Still scanning",
+    "Try a textured spot or pin the preview at an estimated distance",
+  ],
+  steady: ["Hold steady", "Checking the tabletop"],
   near: ["Move back a little", "Keep the whole plate in view"],
   far: ["Move closer", "Aim away from the table edge"],
   level: ["Point down at the table", "Choose a flat, clear spot"],
@@ -29,7 +39,7 @@ export default function SurfaceGuide({ viewer, width }) {
       setHelp(false);
       if (e.detail.status === "session-started") {
         setState("scan");
-        timer = setTimeout(() => setHelp(true), 6000);
+        timer = setTimeout(() => setHelp(true), 3500);
       } else if (e.detail.status === "object-placed") setState("placed");
       else {
         setState("");
@@ -47,9 +57,11 @@ export default function SurfaceGuide({ viewer, width }) {
     };
   }, [viewer]);
   if (!state) return null;
-  const placed = state === "placed" && !lost;
+  const placed = (state === "placed" || state === "pinned") && !lost;
   const [title, tip] = placed
-    ? [Number(width).toFixed(2) + " cm wide", "Drag to move the dish"]
+    ? state === "pinned"
+      ? ["Preview pinned", "Estimated position · Reposition to scan again"]
+      : ["Table found", Number(width).toFixed(2) + " cm wide · Drag to move"]
     : tips[lost ? "lost" : state === "scan" && help ? "help" : state] ||
       tips.scan;
   const Icon = placed ? CheckCircle2 : state === "scan" ? MoveHorizontal : Scan;
@@ -69,6 +81,30 @@ export default function SurfaceGuide({ viewer, width }) {
           <span>{tip}</span>
         </div>
       </div>
+      {!placed && (help || lost) && (
+        <div className="lens-dock">
+          {!lost && (
+            <button
+              type="button"
+              className="spin-control interactive"
+              onClick={() =>
+                viewer.current.dispatchEvent(new CustomEvent("tabletop-pin"))
+              }
+            >
+              <Pin size={18} aria-hidden="true" /> Pin preview
+            </button>
+          )}
+          <button
+            type="button"
+            className="interactive"
+            onClick={() =>
+              viewer.current.dispatchEvent(new CustomEvent("tabletop-fallback"))
+            }
+          >
+            <Smartphone size={18} aria-hidden="true" /> Try Google AR
+          </button>
+        </div>
+      )}
       {placed && (
         <div className="lens-dock">
           <SpinButton
