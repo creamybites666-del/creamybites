@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import SpinButton from "./SpinButton";
 import { allowsMotion } from "../services/turntable";
+import { askForMotion } from "../services/poseFusion";
 
 export function CardLink() {
   return (
@@ -80,6 +81,7 @@ function Camera({ item, close, onSurface }) {
   const [inspecting, setInspecting] = useState(false);
   const [playing, setPlaying] = useState(allowsMotion);
   const [phase, setPhase] = useState("permission");
+  const [holding, setHolding] = useState(false);
   const found = phase === "found";
   const modal = useRef(),
     video = useRef(),
@@ -113,6 +115,7 @@ function Camera({ item, close, onSurface }) {
           facingMode: { ideal: "environment" },
           width: { ideal: 960 },
           height: { ideal: 720 },
+          frameRate: { ideal: 30 },
         },
       });
       if (signal.aborted) {
@@ -120,6 +123,12 @@ function Camera({ item, close, onSurface }) {
         return;
       }
       stream = capture;
+      // A sharp sticker is found faster and from further away.
+      const camera = capture.getVideoTracks()[0];
+      if (camera?.getCapabilities?.().focusMode?.includes("continuous"))
+        camera
+          .applyConstraints({ advanced: [{ focusMode: "continuous" }] })
+          .catch(() => {});
       stream.getVideoTracks()[0].addEventListener("ended", failure, { signal });
       feed.srcObject = stream;
       setPhase("starting");
@@ -136,8 +145,10 @@ function Camera({ item, close, onSurface }) {
         item: sessionItem.current,
         signal,
         failure,
-        onTracking(tracked) {
-          if (!signal.aborted) setPhase(tracked ? "found" : "scanning");
+        onTracking(state) {
+          if (signal.aborted) return;
+          setPhase(state === "hidden" ? "scanning" : "found");
+          setHolding(state === "holding");
         },
         setInspecting,
       });
@@ -178,6 +189,14 @@ function Camera({ item, close, onSurface }) {
           <ScanLine size={21} aria-hidden="true" />
           <strong>Allow camera access</strong>
         </div>
+      ) : found && holding && !inspecting ? (
+        <div className="camera-note" role="status">
+          <ScanLine size={21} aria-hidden="true" />
+          <div>
+            <strong>Sticker out of view</strong>
+            <span>The dish stays put. Point back at the sticker to lock it.</span>
+          </div>
+        </div>
       ) : found ? (
         <div
           className="camera-note"
@@ -189,7 +208,9 @@ function Camera({ item, close, onSurface }) {
           <div>
             <strong>{inspecting ? "Side view" : "Sticker found"}</strong>
             <span>
-              {inspecting ? "Drag to tilt or turn" : "Drag to turn the dish"}
+              {inspecting
+                ? "Drag to tilt or turn"
+                : "Walk around it, or drag to turn the dish"}
             </span>
           </div>
         </div>
@@ -267,6 +288,8 @@ export default function MarkerAR({
         className="pill marker-button"
         disabled={!available}
         onClick={() => {
+          // iPhone only shares motion when asked from a tap.
+          askForMotion();
           setError("");
           setActive(true);
         }}

@@ -2,6 +2,8 @@ import { AutoBrightness } from "./autoBrightness.js";
 import { tableControls } from "./tablePlacement.js";
 import {
   Box3,
+  Matrix4,
+  Quaternion,
   Vector3,
   Group,
   Scene,
@@ -11,11 +13,27 @@ import {
   PMREMGenerator,
   HemisphereLight,
   DirectionalLight,
+  CanvasTexture,
+  Mesh,
+  MeshBasicMaterial,
+  PlaneGeometry,
+  SRGBColorSpace,
 } from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { matches, cm } from "./scale.js";
 import { makePlane } from "./cameraPass.js";
+import {
+  PoseFusion,
+  watchOrientation,
+  predictTransform,
+  cameraTurn,
+} from "./poseFusion.js";
+
+// Camera frames reach the page a little after they are taken. The same delay
+// is applied to the gyroscope so the dish moves with the picture, not ahead of it.
+const FRAME_DELAY = 0.045;
+const seconds = () => performance.now() / 1000;
 
 const runtime = import.meta.env.BASE_URL + "marker/mindar/mindar-image.prod.js";
 const target = import.meta.env.BASE_URL + "marker/cupcake.mind";
@@ -31,7 +49,37 @@ export function placeDish(model, item, width, height) {
   base.rotation.x = Math.PI / 2;
   base.scale.setScalar(width / 0.1);
   base.add(model);
+  base.userData.footprint = { x: size.x, z: size.z };
   return base;
+}
+
+/** A soft shadow on the table under the dish, so it sits on the sticker instead of floating. */
+function contactShadow({ x, z }) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 128;
+  const g = canvas.getContext("2d");
+  const fade = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  fade.addColorStop(0, "rgba(38, 18, 22, 0.5)");
+  fade.addColorStop(0.5, "rgba(38, 18, 22, 0.26)");
+  fade.addColorStop(1, "rgba(38, 18, 22, 0)");
+  g.fillStyle = fade;
+  g.fillRect(0, 0, 128, 128);
+  const map = new CanvasTexture(canvas);
+  map.colorSpace = SRGBColorSpace;
+  const shadow = new Mesh(
+    new PlaneGeometry(x * 1.45, z * 1.45),
+    new MeshBasicMaterial({
+      map,
+      transparent: true,
+      depthWrite: false,
+      toneMapped: false,
+    }),
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = 0.0005;
+  shadow.renderOrder = -1;
+  shadow.raycast = () => {};
+  return shadow;
 }
 function release(root) {
   const resources = new Set();
@@ -89,8 +137,22 @@ export async function track({
     controller,
     env,
     texture,
+    fusion,
     lastTick = performance.now(),
+    frameTime = seconds(),
+    state = "hidden",
     watch;
+  const motion = watchOrientation(signal);
+  const measured = new Matrix4(),
+    seen = new Quaternion(),
+    facing = new Quaternion(),
+    before = new Quaternion(),
+    after = new Quaternion(),
+    turn = new Quaternion(),
+    still = new Quaternion();
+  // The camera orientation at a moment, or null while the phone reports no motion.
+  const orientation = (time, out) =>
+    motion.ready ? motion.history.at(time - FRAME_DELAY, out) : null;
   signal.addEventListener(
     "abort",
     () => {
@@ -136,11 +198,16 @@ export async function track({
   background.material.uniforms.cameraFrame.value = texture;
 
   scene.add(background);
-  let lastPose = 0;
+  function show(next) {
+    if (next === state) return;
+    state = next;
+    anchor.visible = next !== "hidden";
+    if (next === "hidden") controls?.lost();
+    onTracking(next);
+  }
   function loseCard() {
-    anchor.visible = false;
-    controls?.lost();
-    onTracking(false);
+    fusion?.lose();
+    show("hidden");
   }
   const track = video.srcObject?.getVideoTracks?.()[0];
   track?.addEventListener("mute", loseCard, { signal });
@@ -166,27 +233,52 @@ export async function track({
     inputHeight,
     maxTrack: 1,
     warmupTolerance: 2,
-    missTolerance: 4,
+    missTolerance: 2,
+    // PoseFusion smooths the pose together with the gyroscope, so MindAR's own
+    // filter is turned off: it would add lag that the gyroscope then can't undo.
+    filterMinCF: 1000,
+    filterBeta: 0,
     onUpdate: ({ type, worldMatrix }) => {
       if (signal.aborted) return;
       lastTick = performance.now();
-      if (type !== "updateMatrix" || track?.muted) return;
-      if (anchor.visible !== !!worldMatrix) onTracking(!!worldMatrix);
-      anchor.visible = !!worldMatrix;
-      if (worldMatrix) {
-        lastPose = lastTick;
-        anchor.matrix.fromArray(worldMatrix);
-        anchor.matrixWorldNeedsUpdate = true;
-        controls?.update();
-      } else controls?.lost();
+      if (type !== "updateMatrix" || track?.muted || !worldMatrix || !fusion)
+        return;
+      // While MindAR rides out a few missed frames it repeats the old pose.
+      // Only real sightings are fused; the gyroscope covers the gaps.
+      if (!controller.trackingStates[0]?.isTracking) return;
+      measured.fromArray(worldMatrix);
+      fusion.measure(measured, orientation(frameTime, seen), frameTime, seconds());
     },
   });
+  // Note when each camera frame is read, to pair it with the gyroscope, and
+  // start MindAR's search from where the gyroscope says the sticker now is.
+  const load = controller.inputLoader.loadInput.bind(controller.inputLoader);
+  controller.inputLoader.loadInput = (input) => {
+    const now = seconds();
+    const target = controller.trackingStates?.[0];
+    const sideways = video.width === inputHeight && video.height === inputWidth;
+    if (target?.isTracking && target.currentModelViewTransform && !sideways) {
+      const a = orientation(frameTime, before),
+        b = orientation(now, after);
+      if (a && b && cameraTurn(a, b, turn).angleTo(still) > 0.003)
+        target.currentModelViewTransform = predictTransform(
+          target.currentModelViewTransform,
+          turn,
+        );
+    }
+    frameTime = now;
+    return load(input);
+  };
   controller.worker.addEventListener("error", failure, { signal });
   resize();
   const {
     dimensions: [[width, height]],
   } = controller.addImageTargetsFromBuffer(buffer);
   const base = placeDish(model, item, width, height);
+  const shadow = contactShadow(base.userData.footprint);
+  base.add(shadow);
+  // The printed sticker is 100 mm wide.
+  fusion = new PoseFusion(width / 0.1);
   anchor.add(base);
   controls = tableControls(
     canvas,
@@ -194,18 +286,27 @@ export async function track({
     base,
     camera,
     signal,
-    setInspecting,
+    (side) => {
+      // The shadow belongs on the table, not under a dish turned to face you.
+      shadow.visible = !side;
+      setInspecting(side);
+    },
     { fixed: true },
   );
   controller.dummyRun(video);
-  onTracking(false);
+  onTracking("hidden");
   lastTick = performance.now();
   watch = setInterval(() => {
     if (performance.now() - lastTick > 12000) failure();
   }, 2000);
   renderer.setAnimationLoop((time) => {
     if (signal.aborted) return;
-    if (anchor.visible && performance.now() - lastPose > 600) loseCard();
+    const now = seconds();
+    show(fusion.pose(orientation(now, facing), now, anchor.matrix));
+    if (anchor.visible) {
+      anchor.matrixWorldNeedsUpdate = true;
+      controls.update();
+    }
     controls.tick(time);
     background.material.uniforms.gain.value = exposure.update(
       renderer,

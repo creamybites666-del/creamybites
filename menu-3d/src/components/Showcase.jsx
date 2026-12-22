@@ -156,7 +156,8 @@ export default function Showcase({ items }) {
             />
             <p>
               Lay the cupcake sticker flat and fit the whole image inside the
-              scanner. Keep it in view as you move around the dish.
+              scanner. Then walk all the way around: the dish stays on the
+              sticker, even if the sticker slips out of view for a moment.
             </p>
             <CardLink />
             <p className="guide-note">
