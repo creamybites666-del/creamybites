@@ -54,10 +54,10 @@ export function StickerPrompt({ starting = false, example = false }) {
         <strong>Scan Creamy Bites</strong>
         <span>
           {example
-            ? "Find this sticker on your table."
+            ? "Look for this cupcake sticker on your table."
             : starting
               ? "Starting scanner…"
-              : "Fit the sticker inside the frame."}
+              : "Fit the cupcake sticker inside the frame"}
         </span>
       </div>
     </div>
@@ -99,8 +99,8 @@ function Camera({ item, close, onSurface }) {
       if (signal.aborted) return;
       close(
         error?.name === "NotAllowedError"
-          ? "Allow camera access in your browser, then try again."
-          : "Open this page in Safari or Chrome to scan the sticker.",
+          ? "Allow camera access in your browser settings to try again. You can still rotate the dish in 3D."
+          : "Image tracking couldn’t start. Try your phone’s browser or explore the dish in 3D.",
       );
     };
     const stop = (capture) => capture?.getTracks().forEach((t) => t.stop());

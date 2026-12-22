@@ -4,11 +4,11 @@ import Launch, { android } from "./Launch";
 import { modes } from "../services/ar";
 import { cm, matches } from "../services/scale";
 import { useEffect, useRef, useState } from "react";
-import { Box, RotateCcw } from "lucide-react";
+import { Box, Image as Picture, RotateCcw } from "lucide-react";
 
 const orbit = "28deg 62deg 100%";
 
-export default function LandingModel({ dish, paused, children }) {
+export default function LandingModel({ dish, onPhoto, paused, children }) {
   const viewer = useRef(null);
   const [bounds, measure] = useState(null);
   const [attempt, retry] = useState(0);
@@ -108,7 +108,7 @@ export default function LandingModel({ dish, paused, children }) {
         {status === "loading" && (
           <div className="stage-feedback" role="status">
             <Box />
-            Loading · {percent}%<progress max="100" value={percent} />
+            Loading 3D · {percent}%<progress max="100" value={percent} />
           </div>
         )}
         {status === "error" && (
@@ -126,21 +126,29 @@ export default function LandingModel({ dish, paused, children }) {
           </div>
         )}
         {status === "ready" && (
-          <div className="feature-tools">
-            <span className="stage-gesture">
-              Drag to rotate · Pinch to zoom
-            </span>
-            <button
-              type="button"
-              aria-label="Reset"
-              title="Reset view"
-              onClick={reset}
-            >
-              <RotateCcw size={18} />
-              <span>Reset</span>
-            </button>
-          </div>
+          <span className="stage-gesture">Drag to rotate · Pinch to zoom</span>
         )}
+        <div className="feature-tools">
+          {dish.image_url && (
+            <button aria-label="Photo" title="View photo" onClick={onPhoto}>
+              <span>
+                <Picture />
+              </span>
+              Photo
+            </button>
+          )}
+          <button
+            aria-label="Reset"
+            title="Reset view"
+            onClick={reset}
+            disabled={status !== "ready"}
+          >
+            <span>
+              <RotateCcw />
+            </span>
+            Reset
+          </button>
+        </div>
       </div>
       {status === "ready" && bounds && matches(bounds, dish) ? (
         <Launch
@@ -155,7 +163,9 @@ export default function LandingModel({ dish, paused, children }) {
         </Launch>
       ) : (
         <>
-          {status === "ready" && <p>AR needs a verified dish size.</p>}
+          {status === "ready" && (
+            <p>AR unavailable until the serving size is verified.</p>
+          )}
           <div
             className={
               status === "loading" ? "stage-pending" : "stage-inactive"

@@ -1,12 +1,6 @@
 import { hasGLB } from "../services/ar";
 import { lazy, Suspense, useCallback, useState } from "react";
-import {
-  Box,
-  CircleHelp,
-  Image as Picture,
-  Scan,
-  ScanLine,
-} from "lucide-react";
+import { Box, CircleHelp, Scan, ScanLine } from "lucide-react";
 import LandingModel from "./LandingModel";
 import Modal from "./Modal";
 import { CardLink } from "./MarkerAR";
@@ -15,22 +9,7 @@ import { canRender } from "../services/canRender";
 const SoftwareDish = lazy(() => import("./SoftwareDish"));
 import "./showcase.css";
 
-const wordmark = import.meta.env.BASE_URL + "featured/wordmark-hd.webp";
-function DishName({ name }) {
-  const split = name.lastIndexOf(" ");
-  return (
-    <h1 className={name.length > 18 ? "long-name" : ""}>
-      {split < 1 ? (
-        name
-      ) : (
-        <>
-          {name.slice(0, split + 1)}
-          <em>{name.slice(split + 1)}</em>
-        </>
-      )}
-    </h1>
-  );
-}
+const art = (name) => import.meta.env.BASE_URL + "featured/" + name + ".png";
 export default function Showcase({ items }) {
   const slides = items.filter(hasGLB);
   const [chosen, choose] = useState(() =>
@@ -70,13 +49,7 @@ export default function Showcase({ items }) {
   if (!dish)
     return (
       <main className="feature-start">
-        <img
-          src={wordmark}
-          width="480"
-          height="200"
-          draggable={false}
-          alt="Creamy Bites"
-        />
+        <img src={art("wordmark")} alt="Creamy Bites" />
         <p role="status">3D not available</p>
         {slides.length > 0 && (
           <button className="pill" onClick={() => select(0)}>
@@ -107,33 +80,17 @@ export default function Showcase({ items }) {
             </button>
             <img
               className="featured-brand"
-              src={wordmark}
-              width="480"
-              height="200"
-              draggable={false}
+              src={art("wordmark")}
               alt="Creamy Bites"
             />
-            {dish.image_url && (
-              <button
-                type="button"
-                className="open-photo"
-                aria-label="Photo"
-                title="View photo"
-                onClick={() => show("photo")}
-                aria-haspopup="dialog"
-              >
-                <Picture />
-                <span>Photo</span>
-              </button>
-            )}
           </div>
           <div className="feature-copy" aria-live="polite">
-            <DishName name={dish.name} />
+            <h1 className={dish.name.length > 18 ? "long-name" : ""}>
+              {dish.name}
+            </h1>
             <div className="dish-meta">
               {dish.price != null && <strong>{price(dish.price)}</strong>}
-              {dish.width_cm > 0 && (
-                <span>{Number(dish.width_cm)} cm wide</span>
-              )}
+              {dish.width_cm && <span>{dish.width_cm} cm wide</span>}
             </div>
           </div>
           <Suspense
@@ -148,6 +105,7 @@ export default function Showcase({ items }) {
             <Stage
               key={dish.id + ":" + dish.model_glb_url}
               dish={dish}
+              onPhoto={() => show("photo")}
               paused={!!panel}
             >
               <div
@@ -164,7 +122,7 @@ export default function Showcase({ items }) {
                     onClick={() => select(i)}
                   >
                     {option.image_url ? (
-                      <img alt="" draggable={false} src={option.image_url} />
+                      <img alt="" src={option.image_url} />
                     ) : (
                       <Box />
                     )}
@@ -183,8 +141,9 @@ export default function Showcase({ items }) {
               <Scan /> AR View 1 · Tabletop
             </h3>
             <p>
-              Point at the table and move your phone slowly from side to side.
-              When the table is found, the dish stays in place.
+              Aim down and move gently left and right. The preview follows your
+              phone until the table is found. If scanning takes longer, pin the
+              preview at an estimated distance or try Google AR.
             </p>
             <h3>
               <ScanLine /> AR View 2 · Cupcake sticker
@@ -196,16 +155,14 @@ export default function Showcase({ items }) {
               height="84"
             />
             <p>
-              Lay the sticker flat. Fit the whole cupcake in the frame and keep
-              it in view as you move.
+              Lay the cupcake sticker flat and fit the whole image inside the
+              scanner. Keep it in view as you move around the dish.
             </p>
             <CardLink />
-            {/android/i.test(navigator.userAgent) && (
-              <p className="guide-note">
-                Still scanning? Tap <b>Pin preview</b> to place the dish at an
-                estimated distance.
-              </p>
-            )}
+            <p className="guide-note">
+              Tap pause to stop the dish turning. Camera brightness adjusts
+              automatically where supported.
+            </p>
           </div>
         </Modal>
       )}
