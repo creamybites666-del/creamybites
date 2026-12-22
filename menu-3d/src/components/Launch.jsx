@@ -158,16 +158,14 @@ export default function Launch({ viewer, item, startCamera, children }) {
             ? "HTTPS required"
             : can === null
               ? "Checking…"
-              : onAndroid || surface
+              : onAndroid || surface || desktop
                 ? "Tabletop"
-                : desktop
-                  ? "Tabletop · On phone"
-                  : "Surface unavailable"}
+                : "AR unavailable"}
         </span>
         {desktop && !marker ? (
           <section className="marker-ar">
             <PhoneAction item={item} card />
-            <span className="marker-label">Cupcake sticker · On phone</span>
+            <span className="marker-label">Cupcake sticker</span>
           </section>
         ) : (
           <MarkerAR

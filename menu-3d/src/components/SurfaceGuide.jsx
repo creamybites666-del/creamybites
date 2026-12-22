@@ -11,11 +11,8 @@ import SpinButton from "./SpinButton";
 import { allowsMotion } from "../services/turntable";
 
 const tips = {
-  scan: ["Preview · Scanning table", "Aim down and move gently left and right"],
-  help: [
-    "Still scanning",
-    "Try a textured spot or pin the preview at an estimated distance",
-  ],
+  scan: ["Scanning table", "Aim down. Move slowly side to side."],
+  help: ["Still scanning", "Try a patterned spot or tap Pin preview."],
   steady: ["Hold steady", "Checking the tabletop"],
   near: ["Move back a little", "Keep the whole plate in view"],
   far: ["Move closer", "Aim away from the table edge"],
@@ -60,7 +57,7 @@ export default function SurfaceGuide({ viewer, width }) {
   const placed = (state === "placed" || state === "pinned") && !lost;
   const [title, tip] = placed
     ? state === "pinned"
-      ? ["Preview pinned", "Estimated position · Reposition to scan again"]
+      ? ["Preview pinned", "Estimated position · Tap Reposition to rescan"]
       : ["Table found", Number(width).toFixed(2) + " cm wide · Drag to move"]
     : tips[lost ? "lost" : state === "scan" && help ? "help" : state] ||
       tips.scan;

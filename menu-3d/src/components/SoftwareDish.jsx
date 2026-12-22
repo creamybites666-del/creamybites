@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Image, RotateCcw } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import { createRenderer, readServing } from "../services/software.js";
 import AndroidAR from "./AndroidAR.jsx";
 import { PhoneAction } from "./Launch";
@@ -90,7 +90,7 @@ function listen(canvas, draw) {
   };
 }
 
-export default function SoftwareDish({ dish: item, onPhoto, children }) {
+export default function SoftwareDish({ dish: item, children }) {
   const canvas = useRef(null);
   const controls = useRef(null);
   const [state, setState] = useState("loading");
@@ -158,9 +158,7 @@ export default function SoftwareDish({ dish: item, onPhoto, children }) {
         ) : (
           <PhoneAction item={item} />
         )}
-        <span className="surface-label">
-          {nativeAndroid ? "Tabletop" : "Tabletop · On phone"}
-        </span>
+        <span className="surface-label">Tabletop</span>
         <section className="marker-ar">
           <PhoneAction item={item} card />
           <span className="marker-label">Cupcake sticker</span>
@@ -168,7 +166,7 @@ export default function SoftwareDish({ dish: item, onPhoto, children }) {
         {children}
       </div>
     ) : state === "unverified" ? (
-      <p>AR unavailable until the serving size is verified.</p>
+      <p>AR needs a verified dish size.</p>
     ) : null;
   return (
     <>
@@ -194,26 +192,21 @@ export default function SoftwareDish({ dish: item, onPhoto, children }) {
           </div>
         )}
         {ready && (
-          <span className="stage-gesture">Drag to rotate · Pinch to zoom</span>
-        )}
-        <section className="feature-tools">
-          {onPhoto && item.image_url && (
-            <button aria-label="Photo" onClick={onPhoto}>
-              <span>
-                <Image size={20} />
-              </span>
-            </button>
-          )}
-          <button
-            aria-label="Reset"
-            onClick={() => controls.current?.reset()}
-            disabled={!ready}
-          >
-            <span>
-              <RotateCcw size={20} />
+          <div className="feature-tools">
+            <span className="stage-gesture">
+              Drag to rotate · Pinch to zoom
             </span>
-          </button>
-        </section>
+            <button
+              type="button"
+              aria-label="Reset"
+              title="Reset view"
+              onClick={() => controls.current?.reset()}
+            >
+              <RotateCcw size={18} />
+              <span>Reset</span>
+            </button>
+          </div>
+        )}
       </div>
       {actions}
       {state !== "ready" && (

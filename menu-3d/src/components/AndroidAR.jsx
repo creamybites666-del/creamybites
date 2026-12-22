@@ -84,7 +84,7 @@ export default function AndroidAR({ item, can, failed, onLaunch, retry }) {
       )}
       {!web && failed && state === "ready" && !returned && (
         <p role="status">
-          Tap AR View 1 to open Google Scene Viewer.
+          Tap AR View 1 to try Google AR.
           {can && (
             <button className="retry-browser" type="button" onClick={check}>
               Retry in browser
@@ -92,9 +92,7 @@ export default function AndroidAR({ item, can, failed, onLaunch, retry }) {
           )}
         </p>
       )}
-      {!web && state === "checking" && (
-        <p role="status">Checking the Android model download…</p>
-      )}
+      {!web && state === "checking" && <p role="status">Checking the model…</p>}
       {!web && state === "ready" && !returned && !embedded && (
         <a
           className="pill surface-button"

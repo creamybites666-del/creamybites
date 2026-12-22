@@ -13,6 +13,8 @@ dialog.marker-camera canvas {
 .surface-guide {
   --glass: rgb(40 22 32 / 0.85);
   --blush: #ffd6e3;
+  --side-safe: max(10px, env(safe-area-inset-left), env(safe-area-inset-right));
+  --dock-gap: max(var(--top), var(--bottom));
   --top: max(16px, env(safe-area-inset-top));
   --bottom: max(20px, calc(10px + env(safe-area-inset-bottom)));
   font:
@@ -103,7 +105,7 @@ model-viewer::part(default-exit-webxr-ar-button) {
   left: 50%;
   transform: translateX(-50%);
   width: max-content;
-  max-width: calc(100% - 16px);
+  max-width: calc(100% - 2 * var(--side-safe));
 }
 .table-actions {
   display: flex;
@@ -169,7 +171,7 @@ model-viewer::part(default-exit-webxr-ar-button) {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: min(79vmin, 420px);
+  width: min(79vw, calc(100dvh - 2 * var(--dock-gap) - 170px), 420px);
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
   pointer-events: none;
@@ -249,6 +251,8 @@ model-viewer::part(default-exit-webxr-ar-button) {
   display: block;
 }
 .sticker-prompt strong {
+  color: inherit;
+  text-wrap: balance;
   font:
     600 clamp(19px, 5.1vw, 23px)/1.15 Fraunces,
     serif;
@@ -385,33 +389,23 @@ model-viewer::part(default-exit-webxr-ar-button) {
 /* Keep the sticker clear in landscape and the close action reachable. */
 @media (max-height: 500px) and (min-aspect-ratio: 3/2) {
   .sticker-scanner {
-    --side: min(34vw, 56dvh, 240px);
+    --side: min(34vw, calc(100dvh - 2 * var(--dock-gap) - 122px), 240px);
   }
   .sticker-scanner .sticker-prompt {
-    left: max(12px, env(safe-area-inset-left));
+    left: var(--side-safe);
     top: 50%;
     bottom: auto;
     transform: translateY(-50%);
     flex-direction: column;
     width: min(
-      210px,
-      calc(
-        (100vw - var(--side)) / 2 - max(24px, env(safe-area-inset-left)) - 10px
-      )
+      200px,
+      calc((100vw - var(--side)) / 2 - var(--side-safe) - 18px)
     );
     text-align: center;
   }
   .sticker-scanner .sticker-prompt img {
     width: 54px;
     height: 54px;
-  }
-}
-@media (max-height: 500px) and (max-aspect-ratio: 3/2) {
-  .sticker-scanner .sticker-prompt {
-    width: min(324px, calc(100vw - 90px));
-    left: 12px;
-    top: 12px;
-    bottom: auto;
   }
 }
 @media (max-height: 480px) {
@@ -430,5 +424,77 @@ model-viewer::part(default-exit-webxr-ar-button) {
   }
   .camera-note[data-temporary="true"] {
     animation-duration: 1ms;
+  }
+}
+
+.lens-dock button,
+.marker-camera .surface-switch {
+  flex-shrink: 0;
+  transition-property: color, background-color, transform;
+}
+.lens-dock button svg {
+  flex: none;
+}
+@media (max-width: 370px) {
+  .table-actions {
+    gap: 5px;
+  }
+  .lens-dock {
+    padding: 4px;
+    gap: 2px;
+  }
+  .lens-dock button,
+  .surface-guide .lens-dock button {
+    padding-inline: 7px;
+    gap: 4px;
+  }
+  .lens-dock + .surface-switch {
+    width: 48px;
+    height: 48px;
+  }
+  .camera-note {
+    gap: 7px;
+    padding: 9px 12px;
+  }
+  .sticker-scanner .sticker-prompt strong {
+    font-size: 1.075rem;
+  }
+  .camera-note > svg {
+    display: none;
+  }
+}
+@media (max-width: 320px) {
+  .surface-guide .lens-dock button:not([aria-label]) svg,
+  .lens-dock .inspect-control svg {
+    display: none;
+  }
+  .table-actions .lens-dock button {
+    padding-inline: 4px;
+  }
+}
+@media (max-height: 500px) and (max-aspect-ratio: 3/2) {
+  .sticker-scanner {
+    --side: min(55vw, calc(100dvh - 2 * var(--dock-gap) - 164px), 185px);
+    padding-top: 24px;
+  }
+  .sticker-scanner .sticker-prompt {
+    top: var(--top);
+    bottom: auto;
+    left: var(--side-safe);
+    width: calc(100% - 2 * var(--side-safe) - 60px);
+    gap: 8px;
+    padding: 7px 9px;
+  }
+  .sticker-scanner .sticker-prompt img {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+  }
+  .sticker-scanner .sticker-prompt strong {
+    font-size: 1rem;
+  }
+  .sticker-scanner .sticker-prompt div > span:not(.scan-line) {
+    font-size: 0.8125rem;
+    margin-top: 2px;
   }
 }
